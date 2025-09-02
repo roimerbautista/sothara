@@ -1,53 +1,46 @@
-¡Perfecto! 🚀 Te preparo un **README.md** profesional para tu proyecto. Incluye: descripción, características, estructura de carpetas, instalación, uso, APIs externas y próximos pasos.
-
-Aquí tienes una primera versión:
-
----
-
 # 🌍 TEMPO Air Quality Monitor
 
-Aplicación web para pronosticar la calidad del aire en América del Norte integrando datos en **tiempo real** de la misión **NASA TEMPO**, estaciones terrestres y servicios meteorológicos.
+Aplicación web para pronosticar la calidad del aire en América del Norte integrando datos en **tiempo real** de la misión **NASA TEMPO**.
+
 El objetivo es **notificar a los usuarios sobre condiciones de mala calidad del aire** y **apoyar decisiones de salud pública** mediante pronósticos confiables y visualizaciones interactivas.
 
 ---
 
 ## 🚀 Características principales
 
-* 📡 **Integración de datos en tiempo real** desde:
-
-  * NASA TEMPO (emisiones troposféricas).
-  * Estaciones terrestres de calidad del aire.
-  * Servicios meteorológicos (ej. OpenWeather).
-* 📊 **Visualización interactiva** de la calidad del aire mediante mapas y gráficas.
-* ⚡ **Pronósticos de corto plazo** usando modelos de predicción.
-* 🔔 **Notificaciones** de alerta en caso de contaminación elevada.
-* ☁️ **Escalabilidad cloud/local**, optimizada para crecer sin problemas en infraestructura.
+* 📡 **Integración en tiempo real** con la API oficial de **NASA TEMPO**.
+* 📊 **Visualización interactiva** mediante gráficas y mapas dinámicos.
+* ⚡ **Pronósticos de corto plazo** de la calidad del aire.
+* 🔔 **Notificaciones** de alerta ante niveles peligrosos de contaminación.
+* ☁️ **Escalabilidad local/cloud**, lista para despliegue en la nube.
 
 ---
 
 ## 🗂️ Estructura de carpetas
 
 ```
-project-root/
-│── public/                  # Archivos públicos (PDFs, imágenes, íconos)
+sothara/
+│── public/                  # Archivos públicos (favicon, íconos, assets)
 │── src/                     
-│   ├── api/                 # Conexiones externas (TEMPO, aire, clima)
+│   ├── api/                 # Conexiones externas (NASA TEMPO)
 │   ├── assets/              # Estilos e íconos
 │   ├── components/          # Componentes reutilizables (UI, gráficas)
 │   ├── data/                # Datos estáticos (umbrales AQI, ciudades)
 │   ├── hooks/               # Custom hooks (ej: useTheme, useAirQuality)
 │   ├── pages/               # Páginas principales (Home, Dashboard, Alerts)
 │   ├── services/            # Procesamiento, predicción, notificaciones
-│   ├── store/               # Manejo de estado global
+│   ├── store/               # Estado global (Redux/Zustand/Recoil)
 │   ├── types/               # Tipados de TypeScript
 │   ├── utils/               # Funciones helper
 │   ├── App.tsx              # App principal
-│   └── main.tsx             # Punto de entrada
-│── tests/                   # Tests unitarios y de integración
-│── .env                     # Variables de entorno
+│   └── main.tsx             # Punto de entrada con Vite
+│── tests/                   # Tests unitarios e integración
+│── index.html
 │── package.json
 │── tsconfig.json
-│── vite.config.js / next.config.js
+│── vite.config.ts
+│── .env                     # Variables de entorno
+│── .gitignore
 ```
 
 ---
@@ -57,24 +50,20 @@ project-root/
 1. **Clonar el repositorio**
 
 ```bash
-git clone https://github.com/tu-usuario/tempo-air-quality.git
-cd tempo-air-quality
+git clone https://github.com/roimerbautista/sothara.git
+cd sothara
 ```
 
 2. **Instalar dependencias**
 
 ```bash
 npm install
-# o
-yarn install
 ```
 
 3. **Configurar variables de entorno (`.env`)**
 
 ```env
-VITE_TEMPO_API_KEY=tu_api_key_tempo
-VITE_AIRQUALITY_API_KEY=tu_api_key_calidad_aire
-VITE_WEATHER_API_KEY=tu_api_key_clima
+VITE_TEMPO_API_KEY=tu_api_key_nasa_tempo
 ```
 
 4. **Ejecutar en desarrollo**
@@ -88,16 +77,16 @@ npm run dev
 ## 🖥️ Uso
 
 * 🌐 Abre en tu navegador: [http://localhost:5173](http://localhost:5173)
-* Accede al **Dashboard** para ver datos en tiempo real.
-* Revisa la sección de **Alerts** para notificaciones de contaminación.
+* **Dashboard** → muestra datos en tiempo real (mapa + gráficas).
+* **Alerts** → notificaciones de contaminación.
 
 ---
 
-## 📡 APIs utilizadas
+## 📡 API utilizada
 
 * [NASA TEMPO](https://tempo.si.edu/) – emisiones troposféricas en tiempo real.
-* [Air Quality Open Data API](https://aqicn.org/api/) – mediciones de estaciones terrestres.
-* [OpenWeather API](https://openweathermap.org/api) – condiciones meteorológicas.
+
+> ⚠️ Se requiere una **API Key de la NASA** para acceder a los datos.
 
 ---
 
@@ -113,10 +102,11 @@ npm run test
 
 ## 📌 Próximos pasos
 
-* ✅ Implementar autenticación de usuarios.
-* ✅ Añadir alertas push en dispositivos móviles.
-* ✅ Optimizar el sistema de pronósticos con modelos de ML.
-* ✅ Despliegue en infraestructura cloud (AWS/GCP/Azure).
+* ✅ Integrar **React Router v7** para navegación entre páginas.
+* ✅ Implementar sistema de alertas personalizadas.
+* ✅ Añadir notificaciones push en móviles.
+* ✅ Optimizar pronósticos con **Machine Learning**.
+* ✅ Despliegue en la nube (AWS/GCP/Azure).
 
 ---
 
@@ -127,4 +117,4 @@ Proyecto desarrollado por **Juan Roimer Bautista Huingo**
 
 ---
 
-👉 ¿Quieres que adapte este README para que se vea **más visual** con **badges (shields.io)** y un **diagrama de arquitectura** en la sección de explicación?
+👉 ¿Quieres que te deje también un **ejemplo de llamada a la API TEMPO (NASA)** en `src/api/tempo.ts` para que tu README incluya una guía de uso rápida?
