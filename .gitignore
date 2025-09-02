@@ -1,0 +1,62 @@
+# Archivo generado por Gemini Code Assist
+# Este archivo especifica los archivos y directorios que Git debe ignorar.
+
+### Datos Sensibles ###
+# Nunca subas archivos con credenciales, claves de API, o secretos.
+# Es una buena práctica usar variables de entorno.
+.env
+.env.local
+.env.*.local
+credentials.json
+*.pem
+*.key
+
+### Dependencias ###
+# Directorios de dependencias de manejadores de paquetes comunes.
+/node_modules/
+/vendor/
+/bower_components/
+
+### Logs ###
+# Archivos de registro que se generan en tiempo de ejecución.
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+### Archivos de Build y Paquetes ###
+# Archivos generados por el proceso de compilación o empaquetado.
+/dist/
+/build/
+/public/build/
+/.tmp/
+*.tar.gz
+*.zip
+
+### Archivos del Sistema Operativo ###
+# Archivos generados por el sistema operativo que no son parte del proyecto.
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+### Archivos de IDEs y Editores ###
+# Configuraciones específicas del entorno de desarrollo de cada programador.
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+### Archivos de Test ###
+# Reportes de cobertura de código y otros artefactos de testing.
+/coverage/
+
+### Archivos de Caché ###
+# Caché de herramientas de desarrollo.
+.npm/
+.yarn/cache
+.eslintcache
