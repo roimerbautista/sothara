@@ -25,3 +25,6 @@ dist-ssr
 
 # variables
 .env
+.env.local
+.env.development
+.env.production

@@ -1,0 +1,21 @@
+{
+  "version": "0.2",
+  "language": "es",
+  "words": [
+    "aire",
+    "calidad",
+    "card",
+    "Datos",
+    "fetching",
+    "ignores",
+    "learn",
+    "Logo",
+    "logos",
+    "more",
+    "Sothara"
+  ],
+  "flagWords": [],
+  "ignorePaths": [
+    "node_modules/**"
+  ]
+}

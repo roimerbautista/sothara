@@ -20,30 +20,34 @@ El objetivo es **notificar a los usuarios sobre condiciones de mala calidad del 
 
 ```
 sothara/
-│── public/                  # Archivos públicos (favicon, íconos, assets)
-│── src/                     
-│   ├── api/                 # Conexiones externas (NASA TEMPO)
-│   ├── assets/              # Estilos e íconos
-│   ├── components/          # Componentes reutilizables (UI, gráficas)
-│   ├── data/                # Datos estáticos (umbrales AQI, ciudades)
-│   ├── hooks/               # Custom hooks (ej: useTheme, useAirQuality)
-│   ├── pages/               # Páginas principales (Home, Dashboard, Alerts)
-│   ├── services/            # Procesamiento, predicción, notificaciones
-│   ├── store/               # Estado global (Redux/Zustand/Recoil)
-│   ├── types/               # Tipados de TypeScript
-│   ├── utils/               # Funciones helper
-│   ├── App.tsx              # App principal
-│   └── main.tsx             # Punto de entrada con Vite
-│── tests/                   # Tests unitarios e integración
-│── index.html
-│── package.json
-│── tsconfig.json
-│── vite.config.ts
-│── .env                     # Variables de entorno
-│── .gitignore
+├── backend/                 # Servidor Node.js con Express para APIs
+│   ├── package.json
+│   ├── server.js
+│   └── .env
+├── frontend/                # Aplicación React con Vite
+│   ├── public/              # Archivos públicos
+│   ├── src/                 # Código fuente del frontend
+│   │   ├── api/             # Conexiones externas
+│   │   ├── assets/          # Estilos e íconos
+│   │   ├── components/      # Componentes reutilizables
+│   │   ├── data/            # Datos estáticos
+│   │   ├── hooks/           # Custom hooks
+│   │   ├── pages/           # Páginas principales
+│   │   ├── services/        # Procesamiento y predicción
+│   │   ├── store/           # Estado global
+│   │   ├── types/           # Tipados
+│   │   ├── utils/           # Funciones helper
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── index.html
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts
+│   └── .env
+├── package.json             # Scripts raíz para iniciar backend y frontend
+├── .gitignore
+└── README.md
 ```
-
----
 
 ## ⚙️ Instalación
 
@@ -57,24 +61,34 @@ cd sothara
 2. **Instalar dependencias**
 
 ```bash
-npm install
+npm run install:all
 ```
 
-3. **Configurar variables de entorno (`.env`)**
+3. **Configurar variables de entorno**
 
-```env
-VITE_TEMPO_API_KEY=tu_api_key_nasa_tempo
-```
+- En `backend/.env`:
+  - PORT: Puerto del servidor backend (usado en `backend/server.js` para app.listen).
+  - TEMPO_API_KEY: Clave API para NASA TEMPO (usada en `backend/server.js` para llamadas API).
 
-4. **Ejecutar en desarrollo**
-
-```bash
-npm run dev
-```
-
----
+- En `frontend/.env`:
+  - VITE_API_URL: URL base para el backend (usada en `frontend/src/App.tsx` para fetch).
+  - VITE_TEMPO_API_KEY: Clave API (referenciada en `frontend/src/App.tsx`, aunque principalmente usada en backend).
+  - VITE_APP_TITLE: Título de la aplicación (usado en `frontend/src/App.tsx` para <h1>).
+  - VITE_PORT: Puerto del frontend (configurado en vite.config.ts si es necesario).
 
 ## 🖥️ Uso
+
+1. **Iniciar el backend**
+
+```bash
+npm run start:backend
+```
+
+2. **Iniciar el frontend**
+
+```bash
+npm run start:frontend
+```
 
 * 🌐 Abre en tu navegador: [http://localhost:5173](http://localhost:5173)
 * **Dashboard** → muestra datos en tiempo real (mapa + gráficas).
