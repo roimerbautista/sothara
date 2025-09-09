@@ -7,6 +7,7 @@ Este es el servidor backend construido con Node.js y Express para manejar APIs y
 ```
 backend/
 ├── controllers/         # Lógica de controladores que manejan las solicitudes y respuestas.
+├── migrations/          # Scripts de migraciones para la base de datos (e.g., SQL para Supabase).
 ├── routes/              # Definición de rutas API y endpoints.
 ├── services/            # Servicios para integración con APIs externas como NASA TEMPO y Supabase.
 ├── .env.example         # Ejemplo de variables de entorno para configuración.
