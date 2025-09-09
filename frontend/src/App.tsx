@@ -1,6 +1,6 @@
 
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
-import LoginPage from './pages/Login';
+import AuthModal from './components/AuthModal/AuthModal';
 
 
 
@@ -13,8 +13,9 @@ function App() {
         }}
       >
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        {/* Add other routes here */}
+        <Route path="/login" element={<AuthModal initialMode="login" />} />
+        <Route path="/register" element={<AuthModal initialMode="register" />} />
+        <Route path="/dashboard" element={<div>Dashboard Page (Placeholder)</div>} />
         <Route path="/" element={<div>Home Page (Placeholder)</div>} />
       </Routes>
     </Router>
