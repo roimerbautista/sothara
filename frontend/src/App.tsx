@@ -16,7 +16,7 @@ function App() {
         <Route path="/login" element={<AuthModal initialMode="login" />} />
         <Route path="/register" element={<AuthModal initialMode="register" />} />
         <Route path="/dashboard" element={<div>Dashboard Page (Placeholder)</div>} />
-        <Route path="/" element={<div>Home Page (Placeholder)</div>} />
+        <Route path="/" element={<AuthModal initialMode="login" />} />
       </Routes>
     </Router>
   );
