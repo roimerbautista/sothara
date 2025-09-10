@@ -5,6 +5,50 @@ const tempoService = require('../services/tempoService');
  */
 const tempoController = {
   /**
+   * Sincroniza datos con la API de NASA TEMPO
+   * @param {Object} req - Objeto de solicitud Express
+   * @param {Object} res - Objeto de respuesta Express
+   */
+  async syncWithNasaApi(req, res) {
+    try {
+      // Extraer parámetros de consulta
+      const { 
+        min_lon, min_lat, max_lon, max_lat, // Para bbox
+        start_date, end_date // Para filtros temporales
+      } = req.query;
+
+      // Construir objeto de parámetros
+      const params = {};
+
+      // Configurar filtros espaciales
+      if (min_lon && min_lat && max_lon && max_lat) {
+        params.spatial = {
+          bbox: [parseFloat(min_lon), parseFloat(min_lat), parseFloat(max_lon), parseFloat(max_lat)]
+        };
+      }
+
+      // Configurar filtros temporales
+      if (start_date || end_date) {
+        params.temporal = {};
+        if (start_date) params.temporal.start_date = new Date(start_date);
+        if (end_date) params.temporal.end_date = new Date(end_date);
+      }
+
+      // Sincronizar datos con la API de NASA
+      const result = await tempoService.syncTempoData(params);
+      
+      if (result.success) {
+        res.status(200).json(result);
+      } else {
+        res.status(500).json(result);
+      }
+    } catch (error) {
+      console.error('Error en syncWithNasaApi:', error);
+      res.status(500).json({ error: 'Error al sincronizar con la API de NASA TEMPO', details: error.message });
+    }
+  },
+
+  /**
    * Obtiene datos TEMPO con filtros espaciales y temporales
    * @param {Object} req - Objeto de solicitud Express
    * @param {Object} res - Objeto de respuesta Express

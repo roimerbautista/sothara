@@ -1,4 +1,5 @@
 const { supabase } = require('./supabase');
+const axios = require('axios');
 
 /**
  * Servicio para gestionar datos satelitales TEMPO
@@ -73,7 +74,7 @@ const tempoService = {
           total: count,
           pages: Math.ceil(count / limit)
         }
-      };
+      }
     } catch (error) {
       console.error('Error al obtener datos TEMPO:', error);
       throw error;
@@ -211,6 +212,101 @@ const tempoService = {
       isValid: errors.length === 0,
       errors
     };
+  }
+,
+
+  /**
+   * Obtiene datos directamente de la API de NASA TEMPO
+   * @param {Object} params - Parámetros para la consulta a la API
+   * @param {Object} params.spatial - Filtros espaciales (bbox)
+   * @param {Object} params.temporal - Filtros temporales (start_date, end_date)
+   * @returns {Promise<Object>} - Datos obtenidos de la API de NASA TEMPO
+   */
+  async fetchFromNasaApi(params = {}) {
+    try {
+      const apiKey = process.env.TEMPO_API_KEY;
+      
+      if (!apiKey) {
+        throw new Error('API key de NASA TEMPO no configurada');
+      }
+      
+      // Construir URL base de la API de NASA TEMPO
+      const baseUrl = 'https://api.nasa.gov/tempo/data';
+      
+      // Construir parámetros de consulta
+      const queryParams = new URLSearchParams();
+      queryParams.append('api_key', apiKey);
+      
+      // Añadir parámetros espaciales si existen
+      if (params.spatial && params.spatial.bbox) {
+        const [min_lon, min_lat, max_lon, max_lat] = params.spatial.bbox;
+        queryParams.append('bbox', `${min_lon},${min_lat},${max_lon},${max_lat}`);
+      }
+      
+      // Añadir parámetros temporales si existen
+      if (params.temporal) {
+        if (params.temporal.start_date) {
+          queryParams.append('start_date', params.temporal.start_date.toISOString().split('T')[0]);
+        }
+        if (params.temporal.end_date) {
+          queryParams.append('end_date', params.temporal.end_date.toISOString().split('T')[0]);
+        }
+      }
+      
+      // Realizar petición a la API
+      const response = await axios.get(`${baseUrl}?${queryParams.toString()}`);
+      
+      return response.data;
+    } catch (error) {
+      console.error('Error al obtener datos de la API de NASA TEMPO:', error);
+      throw error;
+    }
+  },
+  
+  /**
+   * Sincroniza datos de la API de NASA TEMPO con la base de datos local
+   * @param {Object} params - Parámetros para la sincronización
+   * @returns {Promise<Object>} - Resultado de la sincronización
+   */
+  async syncTempoData(params = {}) {
+    try {
+      // Obtener datos de la API de NASA
+      const nasaData = await this.fetchFromNasaApi(params);
+      
+      // Transformar datos al formato esperado por nuestra base de datos
+      const transformedData = nasaData.results.map(item => ({
+        location: `POINT(${item.longitude} ${item.latitude})`,
+        timestamp: new Date(item.timestamp).toISOString(),
+        no2: item.no2,
+        formaldehyde: item.formaldehyde,
+        ozone: item.ozone,
+        source: 'NASA_TEMPO_API',
+        raw_data: item
+      }));
+      
+      // Validar datos antes de insertar
+      const validation = this.validateTempoData(transformedData);
+      if (!validation.isValid) {
+        throw new Error('Datos inválidos recibidos de la API de NASA');
+      }
+      
+      // Insertar datos en la base de datos
+      const result = await this.insertTempoData(transformedData);
+      
+      return {
+        syncedRecords: result.length,
+        timestamp: new Date().toISOString(),
+        success: true
+      };
+    } catch (error) {
+      console.error('Error al sincronizar datos con la API de NASA TEMPO:', error);
+      return {
+        syncedRecords: 0,
+        timestamp: new Date().toISOString(),
+        success: false,
+        error: error.message
+      };
+    }
   }
 };
 

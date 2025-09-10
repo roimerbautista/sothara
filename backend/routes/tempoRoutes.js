@@ -4,6 +4,51 @@ const tempoController = require('../controllers/tempoController');
 
 /**
  * @swagger
+ * /api/tempo/sync:
+ *   get:
+ *     summary: Sincroniza datos con la API de NASA TEMPO
+ *     tags: [TEMPO]
+ *     parameters:
+ *       - in: query
+ *         name: min_lon
+ *         schema:
+ *           type: number
+ *         description: Longitud mínima para bbox
+ *       - in: query
+ *         name: min_lat
+ *         schema:
+ *           type: number
+ *         description: Latitud mínima para bbox
+ *       - in: query
+ *         name: max_lon
+ *         schema:
+ *           type: number
+ *         description: Longitud máxima para bbox
+ *       - in: query
+ *         name: max_lat
+ *         schema:
+ *           type: number
+ *         description: Latitud máxima para bbox
+ *       - in: query
+ *         name: start_date
+ *         schema:
+ *           type: string
+ *         description: Fecha de inicio (YYYY-MM-DD)
+ *       - in: query
+ *         name: end_date
+ *         schema:
+ *           type: string
+ *         description: Fecha de fin (YYYY-MM-DD)
+ *     responses:
+ *       200:
+ *         description: Datos sincronizados correctamente
+ *       500:
+ *         description: Error al sincronizar datos
+ */
+router.get('/sync', tempoController.syncWithNasaApi);
+
+/**
+ * @swagger
  * /api/tempo/data:
  *   get:
  *     summary: Obtiene datos TEMPO con filtros espaciales y temporales
