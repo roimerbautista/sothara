@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const authRoutes = require('./routes/authRoutes');
 const app = express();
 const cors = require('cors');
 const port = process.env.PORT || 3000;
@@ -8,6 +9,8 @@ const supabase = require('./services/supabase');
 
 app.use(express.json());
 app.use(cors());
+
+app.use('/api/auth', authRoutes);
 
 // Placeholder para API de datos TEMPO
 app.get('/api/air-quality', (req, res) => {
@@ -46,25 +49,7 @@ app.post('/api/auth/register', async (req, res) => {
   }
 });
 
-// User login endpoint
-app.post('/api/auth/login', async (req, res) => {
-  const { email, password } = req.body;
 
-  try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email,
-      password: password,
-    });
-
-    if (error) {
-      return res.status(401).json({ error: error.message });
-    }
-
-    res.status(200).json({ message: 'Logged in successfully', session: data.session, user: data.user });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
 
 app.listen(port, () => {
   console.log(`Backend server running on port ${port}`);

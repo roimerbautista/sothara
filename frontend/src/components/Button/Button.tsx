@@ -18,9 +18,9 @@ const Button: React.FC<ButtonProps> = ({
   const baseClasses = "font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-opacity-50 active:transform active:scale-95";
   
   const variantClasses = {
-    primary: "bg-blue-600 hover:bg-blue-700 text-white focus:ring-blue-500 disabled:bg-blue-400",
-    secondary: "bg-gray-600 hover:bg-gray-700 text-white focus:ring-gray-500 disabled:bg-gray-400",
-    outline: "bg-transparent border-2 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white focus:ring-blue-500 disabled:border-blue-300 disabled:text-blue-300"
+    primary: "bg-primary hover:bg-primary-dark text-text-light focus:ring-primary-DEFAULT disabled:bg-primary-light",
+    secondary: "bg-secondary hover:bg-secondary-dark text-text-light focus:ring-secondary-DEFAULT disabled:bg-secondary-light",
+    outline: "bg-transparent border-2 border-primary-DEFAULT text-primary-DEFAULT hover:bg-primary-DEFAULT hover:text-text-light focus:ring-primary-DEFAULT disabled:border-primary-light disabled:text-primary-light"
   };
   
   const sizeClasses = {
