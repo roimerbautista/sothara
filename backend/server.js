@@ -1,12 +1,20 @@
 const express = require('express');
+const cors = require('cors');
 const app = express();
 const port = process.env.PORT || 3000;
 const tempoApiKey = process.env.TEMPO_API_KEY;
 const supabase = require('./services/supabase');
 
-app.use(express.json());
+// Importar rutas
+const tempoRoutes = require('./routes/tempoRoutes');
 
-// Placeholder para API de datos TEMPO
+app.use(express.json());
+app.use(cors());
+
+// Configurar rutas
+app.use('/api/tempo', tempoRoutes);
+
+// Placeholder para API de calidad del aire (mantener para compatibilidad)
 app.get('/api/air-quality', (req, res) => {
   // Usar tempoApiKey aquí si es necesario, por ejemplo en una llamada real a la API
   res.json({ message: `Datos de calidad del aire de TEMPO (placeholder) - API Key: ${tempoApiKey || 'No proporcionada'}` });
