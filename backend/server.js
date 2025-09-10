@@ -11,46 +11,6 @@ app.use(express.json());
 app.use(cors());
 
 app.use('/api/auth', authRoutes);
-
-// Placeholder para API de datos TEMPO
-app.get('/api/air-quality', (req, res) => {
-  // Usar tempoApiKey aquí si es necesario, por ejemplo en una llamada real a la API
-  res.json({ message: `Datos de calidad del aire de TEMPO (placeholder) - API Key: ${tempoApiKey || 'No proporcionada'}` });
-});
-
-// Endpoint de prueba para Supabase
-app.get('/api/test-supabase', async (req, res) => {
-  try {
-    const { data, error } = await supabase.from('test_table').select('*').limit(1); // Reemplaza 'test_table' con una tabla real
-    if (error) throw error;
-    res.json({ message: 'Conexión a Supabase exitosa', data });
-  } catch (error) {
-    res.status(500).json({ message: 'Error en Supabase', error: error.message });
-  }
-});
-
-// User registration endpoint
-app.post('/api/auth/register', async (req, res) => {
-  const { email, password } = req.body;
-
-  try {
-    const { user, error } = await supabase.auth.signUp({
-      email: email,
-      password: password,
-    });
-
-    if (error) {
-      return res.status(400).json({ error: error.message });
-    }
-
-    res.status(201).json({ message: 'User registered successfully', user });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-
-
 app.listen(port, () => {
   console.log(`Backend server running on port ${port}`);
 });

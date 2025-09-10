@@ -1,6 +1,6 @@
 const supabase = require('../services/supabase');
 
-const login = async (req, res) => {
+exports.login = async (req, res) => {
   const { email, password } = req.body;
 
   try {
@@ -14,10 +14,28 @@ const login = async (req, res) => {
     }
 
     res.status(200).json({ message: 'Login successful', user: data.user, session: data.session });
-  } catch (err) {
-    console.error('Error during login:', err);
-    res.status(500).json({ error: 'Internal server error' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 };
 
-module.exports = { login };
+exports.register = async (req, res) => {
+  const { email, password } = req.body;
+
+  try {
+    const { user, error } = await supabase.auth.signUp({
+      email: email,
+      password: password,
+    });
+
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
+
+    res.status(201).json({ message: 'User registered successfully', user });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+module.exports = { login: exports.login, register: exports.register };
