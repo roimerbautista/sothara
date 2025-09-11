@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import {  Rocket, MapPin } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import Login from './Login';
 import Register from './Register';
 import Recover from './Recover';
 import Toast from '../../components/Toast';
 
 const AuthPage: React.FC = () => {
+  const navigate = useNavigate();
   const [currentView, setCurrentView] = useState<'login' | 'register' | 'recover'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,8 +27,7 @@ const AuthPage: React.FC = () => {
       const data = await response.json();
 
       if (response.ok) {
-        setMessage('Login successful!');
-        setToastType('success');
+        navigate('/app/dashboard');
         // Further logic for successful login, e.g., store token, redirect
         console.log('Login successful:', data);
       } else {
