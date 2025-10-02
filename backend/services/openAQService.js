@@ -3,7 +3,7 @@ const moment = require('moment');
 
 class OpenAQService {
   constructor() {
-    this.baseUrl = 'https://api.openaq.org/v2';
+    this.baseUrl = process.env.OPENAQ_BASE_URL || 'https://api.openaq.org/v2';
     this.apiKey = process.env.OPENAQ_API_KEY; // Opcional, pero recomendado para mayor límite de requests
     
     // Configuración de parámetros
@@ -12,6 +12,15 @@ class OpenAQService {
       sort: 'desc',
       order_by: 'datetime'
     };
+    
+    // Configuración de caché
+    this.cacheEnabled = process.env.ENABLE_DATA_CACHING === 'true';
+    this.cacheTTL = parseInt(process.env.CACHE_TTL_SECONDS) || 300;
+    this.dataCache = new Map();
+    
+    // Rate limiting interno
+    this.lastRequestTime = 0;
+    this.minRequestInterval = 1000; // 1 segundo entre requests
   }
 
   /**
@@ -24,6 +33,16 @@ class OpenAQService {
    */
   async getGroundMeasurements(lat, lon, radius = 25, parameter = null) {
     try {
+      // Verificar caché primero
+      const cacheKey = `openaq_${lat}_${lon}_${radius}_${parameter || 'all'}`;
+      if (this.cacheEnabled && this.dataCache.has(cacheKey)) {
+        const cached = this.dataCache.get(cacheKey);
+        if (moment().diff(cached.timestamp, 'seconds') < this.cacheTTL) {
+          console.log('Returning cached OpenAQ data');
+          return cached.data;
+        }
+      }
+
       const params = {
         coordinates: `${lat},${lon}`,
         radius: radius * 1000, // Convertir a metros
@@ -36,23 +55,42 @@ class OpenAQService {
         params.parameter = parameter;
       }
 
-      // En desarrollo, usar datos simulados
-      const mockData = this.generateMockGroundData(lat, lon, radius, parameter);
+      let realData = null;
       
-      // En producción, descomentar para usar la API real:
-      // const response = await this.makeAPICall('/measurements', params);
+      // Intentar obtener datos reales de OpenAQ
+      try {
+        const response = await this.makeAPICall('/measurements', params);
+        realData = response.results || [];
+        console.log(`Successfully fetched ${realData.length} OpenAQ measurements`);
+      } catch (apiError) {
+        console.warn('Failed to fetch real OpenAQ data, falling back to simulation:', apiError.message);
+      }
       
-      return {
+      // Si no se pueden obtener datos reales, usar simulados
+      const data = realData || this.generateMockGroundData(lat, lon, radius, parameter);
+      
+      const response = {
         success: true,
-        data: mockData,
+        data: data,
         metadata: {
-          source: 'OpenAQ Network',
+          source: realData ? 'OpenAQ Network (Real)' : 'OpenAQ Network (Simulated)',
           searchRadius: `${radius} km`,
           location: { lat, lon },
           lastUpdate: moment().toISOString(),
-          totalStations: mockData.length
+          totalStations: Array.isArray(data) ? data.length : 0,
+          dataType: realData ? 'real' : 'simulated'
         }
       };
+
+      // Guardar en caché
+      if (this.cacheEnabled) {
+        this.dataCache.set(cacheKey, {
+          data: response,
+          timestamp: moment()
+        });
+      }
+
+      return response;
     } catch (error) {
       console.error('Error fetching OpenAQ data:', error);
       return {
@@ -505,25 +543,70 @@ class OpenAQService {
   }
 
   /**
-   * Realiza llamada a la API de OpenAQ
+   * Realiza llamada a la API de OpenAQ con rate limiting
    * @param {string} endpoint - Endpoint de la API
    * @param {Object} params - Parámetros de la consulta
    * @returns {Object} Respuesta de la API
    */
   async makeAPICall(endpoint, params) {
-    const config = {
-      method: 'GET',
-      url: `${this.baseUrl}${endpoint}`,
-      params,
-      headers: {}
-    };
+    try {
+      // Rate limiting interno
+      const now = Date.now();
+      const timeSinceLastRequest = now - this.lastRequestTime;
+      if (timeSinceLastRequest < this.minRequestInterval) {
+        await new Promise(resolve => setTimeout(resolve, this.minRequestInterval - timeSinceLastRequest));
+      }
+      this.lastRequestTime = Date.now();
 
-    if (this.apiKey) {
-      config.headers['X-API-Key'] = this.apiKey;
+      const config = {
+        method: 'GET',
+        url: `${this.baseUrl}${endpoint}`,
+        params,
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'AeroSense/1.0.0 (NASA Space Apps Challenge 2025)'
+        },
+        timeout: 15000 // 15 segundos timeout
+      };
+
+      // Agregar API key si está disponible
+      if (this.apiKey) {
+        config.headers['X-API-Key'] = this.apiKey;
+      }
+
+      console.log(`Making OpenAQ API call to: ${config.url}`);
+      const response = await axios(config);
+      
+      // Validar respuesta
+      if (!response.data) {
+        throw new Error('Empty response from OpenAQ API');
+      }
+
+      return response.data;
+    } catch (error) {
+      // Manejo específico de errores de API
+      if (error.response) {
+        // Error de respuesta HTTP
+        const status = error.response.status;
+        const message = error.response.data?.message || error.response.statusText;
+        
+        if (status === 429) {
+          throw new Error('OpenAQ API rate limit exceeded. Please try again later.');
+        } else if (status === 401) {
+          throw new Error('OpenAQ API authentication failed. Check your API key.');
+        } else if (status === 404) {
+          throw new Error('OpenAQ API endpoint not found.');
+        } else {
+          throw new Error(`OpenAQ API error (${status}): ${message}`);
+        }
+      } else if (error.request) {
+        // Error de red
+        throw new Error('Network error connecting to OpenAQ API. Check your internet connection.');
+      } else {
+        // Error de configuración
+        throw new Error(`OpenAQ API configuration error: ${error.message}`);
+      }
     }
-
-    const response = await axios(config);
-    return response.data;
   }
 }
 

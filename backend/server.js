@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit');
 // Importar rutas
 const authRoutes = require('./routes/authRoutes');
 const tempoRoutes = require('./routes/tempoRoutes');
+const configService = require('./services/configService');
 
 // Configuración de la aplicación
 const app = express();
@@ -68,6 +69,17 @@ app.use((req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/tempo', tempoRoutes);
 
+// Ruta de configuración
+app.get('/api/config', async (req, res) => {
+  try {
+    const configInfo = await configService.getConfigInfo();
+    res.json(configInfo);
+  } catch (error) {
+    console.error('Error al obtener la configuración:', error);
+    res.status(500).json({ error: 'Error interno del servidor al obtener la configuración' });
+  }
+});
+
 // Ruta de salud del sistema
 app.get('/api/health', (req, res) => {
   res.json({
@@ -91,7 +103,8 @@ app.get('/api/info', (req, res) => {
     endpoints: {
       tempo: '/api/tempo',
       auth: '/api/auth',
-      health: '/api/health'
+      health: '/api/health',
+      config: '/api/config'
     },
     documentation: '/api/docs',
     contact: {

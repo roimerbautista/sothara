@@ -1,6 +1,7 @@
 const tempoDataService = require('../services/tempoDataService');
 const openAQService = require('../services/openAQService');
 const weatherService = require('../services/weatherService');
+const configService = require('../services/configService');
 
 /**
  * Obtiene datos TEMPO para una ubicación específica
@@ -21,8 +22,10 @@ const getTempoData = async (req, res) => {
       startDate, 
       endDate
     );
+
+    const tempoApiStatus = await configService.checkTempoAPI();
     
-    res.json(data);
+    res.json({ ...data, apiStatus: tempoApiStatus });
   } catch (error) {
     console.error('Error en getTempoData:', error);
     res.status(500).json({ 
@@ -50,8 +53,10 @@ const getTempoForecast = async (req, res) => {
       parseFloat(lon), 
       parseInt(hours)
     );
+
+    const tempoApiStatus = await configService.checkTempoAPI();
     
-    res.json(forecast);
+    res.json({ ...forecast, apiStatus: tempoApiStatus });
   } catch (error) {
     console.error('Error en getTempoForecast:', error);
     res.status(500).json({ 
@@ -85,6 +90,8 @@ const getIntegratedData = async (req, res) => {
       weatherService.getCurrentWeather(latitude, longitude)
     ]);
 
+    const apiStatus = await configService.checkAllAPIs();
+
     // Analizar impacto meteorológico
     const weatherImpact = await weatherService.analyzeWeatherImpact(
       weatherData.data, 
@@ -115,7 +122,8 @@ const getIntegratedData = async (req, res) => {
         ground_stations: groundData.data?.length || 0,
         weather_conditions: weatherData.data?.weather?.main || 'Unknown',
         overall_air_quality: calculateOverallAQI(tempoData.data, groundData.data)
-      }
+      },
+      apiStatus: apiStatus // Incluir el estado de la API aquí
     };
 
     res.json(integratedResponse);
@@ -146,8 +154,10 @@ const getNearbyStations = async (req, res) => {
       parseFloat(lon), 
       parseFloat(radius)
     );
+
+    const openAqApiStatus = await configService.checkOpenAQAPI();
     
-    res.json(stations);
+    res.json({ ...stations, apiStatus: openAqApiStatus });
   } catch (error) {
     console.error('Error en getNearbyStations:', error);
     res.status(500).json({ 
@@ -175,8 +185,10 @@ const getWeatherForecast = async (req, res) => {
       parseFloat(lon), 
       parseInt(days)
     );
+
+    const weatherApiStatus = await configService.checkWeatherAPI();
     
-    res.json(forecast);
+    res.json({ ...forecast, apiStatus: weatherApiStatus });
   } catch (error) {
     console.error('Error en getWeatherForecast:', error);
     res.status(500).json({ 
@@ -192,7 +204,8 @@ const getWeatherForecast = async (req, res) => {
 const getDataAvailability = async (req, res) => {
   try {
     const availability = await tempoDataService.getDataAvailability();
-    res.json(availability);
+    const tempoApiStatus = await configService.checkTempoAPI();
+    res.json({ ...availability, apiStatus: tempoApiStatus });
   } catch (error) {
     console.error('Error en getDataAvailability:', error);
     res.status(500).json({ 
@@ -223,12 +236,15 @@ const getRegionalAnalysis = async (req, res) => {
           weatherService.getCurrentWeather(location.lat, location.lon)
         ]);
 
+        const apiStatus = await configService.checkAllAPIs();
+
         return {
           location: location,
           aqi: calculateLocationAQI(tempoData.data, groundData.data),
           weather: weatherData.data?.weather?.main || 'Unknown',
           data_quality: assessDataQuality(tempoData, groundData),
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
+          apiStatus: apiStatus // Incluir el estado de la API aquí
         };
       } catch (error) {
         return {

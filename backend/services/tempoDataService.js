@@ -3,15 +3,33 @@ const moment = require('moment');
 
 class TempoDataService {
   constructor() {
-    // URLs base para los datos TEMPO
-    this.baseUrl = 'https://asdc.larc.nasa.gov/data/TEMPO';
-    this.earthdataUrl = 'https://earthdata.nasa.gov/api/tempo';
+    // URLs base para los datos TEMPO (desde variables de entorno)
+    this.baseUrl = process.env.TEMPO_BASE_URL || 'https://asdc.larc.nasa.gov/data/TEMPO';
+    this.earthdataUrl = process.env.EARTHDATA_BASE_URL || 'https://earthdata.nasa.gov/api';
+    
+    // Credenciales NASA Earthdata
+    this.username = process.env.NASA_EARTHDATA_USERNAME;
+    this.password = process.env.NASA_EARTHDATA_PASSWORD;
+    this.apiKey = process.env.TEMPO_API_KEY;
     
     // Configuración de parámetros TEMPO
     this.tempoParams = {
       resolution: '2km', // Resolución espacial de 2km
       frequency: 'hourly', // Frecuencia horaria
       products: ['NO2', 'O3', 'HCHO', 'SO2'] // Productos principales
+    };
+    
+    // Configuración de caché
+    this.cacheEnabled = process.env.ENABLE_DATA_CACHING === 'true';
+    this.cacheTTL = parseInt(process.env.CACHE_TTL_SECONDS) || 300;
+    this.dataCache = new Map();
+    
+    // URLs específicas de productos TEMPO
+    this.productUrls = {
+      NO2: `${this.baseUrl}/TEMPO_NO2_L2`,
+      O3: `${this.baseUrl}/TEMPO_O3_L2`, 
+      HCHO: `${this.baseUrl}/TEMPO_HCHO_L2`,
+      SO2: `${this.baseUrl}/TEMPO_SO2_L2`
     };
   }
 
@@ -33,24 +51,55 @@ class TempoDataService {
         endTime = moment().toISOString();
       }
 
-      // Simular datos TEMPO realistas basados en la información del desafío
-      const mockData = this.generateMockTempoData(lat, lon, startTime, endTime);
+      // Verificar caché primero
+      const cacheKey = `tempo_${lat}_${lon}_${startTime}_${endTime}`;
+      if (this.cacheEnabled && this.dataCache.has(cacheKey)) {
+        const cached = this.dataCache.get(cacheKey);
+        if (moment().diff(cached.timestamp, 'seconds') < this.cacheTTL) {
+          console.log('Returning cached TEMPO data');
+          return cached.data;
+        }
+      }
+
+      // Intentar obtener datos reales de TEMPO
+      let realData = null;
+      if (this.username && this.password) {
+        try {
+          realData = await this.fetchRealTempoData(lat, lon, startTime, endTime);
+          console.log('Successfully fetched real TEMPO data');
+        } catch (apiError) {
+          console.warn('Failed to fetch real TEMPO data, falling back to simulation:', apiError.message);
+        }
+      } else {
+        console.warn('NASA Earthdata credentials not configured, using simulated data');
+      }
       
-      // En producción, aquí se haría la llamada real a la API de TEMPO
-      // const response = await this.fetchRealTempoData(lat, lon, startTime, endTime);
+      // Si no se pueden obtener datos reales, usar simulados
+      const data = realData || this.generateMockTempoData(lat, lon, startTime, endTime);
       
-      return {
+      const response = {
         success: true,
-        data: mockData,
+        data: data,
         metadata: {
-          source: 'NASA TEMPO',
+          source: realData ? 'NASA TEMPO (Real)' : 'NASA TEMPO (Simulated)',
           resolution: this.tempoParams.resolution,
           frequency: this.tempoParams.frequency,
           lastUpdate: moment().toISOString(),
           coverage: 'North America',
-          satellite: 'Intelsat 40e'
+          satellite: 'Intelsat 40e',
+          dataType: realData ? 'real' : 'simulated'
         }
       };
+
+      // Guardar en caché
+      if (this.cacheEnabled) {
+        this.dataCache.set(cacheKey, {
+          data: response,
+          timestamp: moment()
+        });
+      }
+
+      return response;
     } catch (error) {
       console.error('Error fetching TEMPO data:', error);
       return {
@@ -58,6 +107,227 @@ class TempoDataService {
         error: error.message,
         data: null
       };
+    }
+  }
+
+  /**
+   * Obtiene datos reales de la API de NASA TEMPO
+   * @param {number} lat - Latitud
+   * @param {number} lon - Longitud
+   * @param {string} startTime - Tiempo de inicio
+   * @param {string} endTime - Tiempo de fin
+   * @returns {Array} Array de mediciones TEMPO reales
+   */
+  async fetchRealTempoData(lat, lon, startTime, endTime) {
+    try {
+      // Autenticación con NASA Earthdata
+      const authToken = await this.authenticateEarthdata();
+      
+      const data = [];
+      
+      // Obtener datos para cada producto TEMPO
+      for (const product of this.tempoParams.products) {
+        try {
+          const productData = await this.fetchTempoProduct(product, lat, lon, startTime, endTime, authToken);
+          if (productData && productData.length > 0) {
+            data.push(...productData);
+          }
+        } catch (productError) {
+          console.warn(`Failed to fetch ${product} data:`, productError.message);
+        }
+      }
+
+      // Procesar y estructurar los datos
+      return this.processRealTempoData(data, lat, lon);
+      
+    } catch (error) {
+      console.error('Error fetching real TEMPO data:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Autentica con NASA Earthdata
+   * @returns {string} Token de autenticación
+   */
+  async authenticateEarthdata() {
+    try {
+      const authString = Buffer.from(`${this.username}:${this.password}`).toString('base64');
+      
+      const response = await axios.post(`${this.earthdataUrl}/auth/token`, {}, {
+        headers: {
+          'Authorization': `Basic ${authString}`,
+          'Content-Type': 'application/json'
+        },
+        timeout: 10000
+      });
+
+      return response.data.access_token;
+    } catch (error) {
+      throw new Error(`NASA Earthdata authentication failed: ${error.message}`);
+    }
+  }
+
+  /**
+   * Obtiene datos de un producto específico de TEMPO
+   * @param {string} product - Producto TEMPO (NO2, O3, HCHO, SO2)
+   * @param {number} lat - Latitud
+   * @param {number} lon - Longitud
+   * @param {string} startTime - Tiempo de inicio
+   * @param {string} endTime - Tiempo de fin
+   * @param {string} authToken - Token de autenticación
+   * @returns {Array} Datos del producto
+   */
+  async fetchTempoProduct(product, lat, lon, startTime, endTime, authToken) {
+    try {
+      const url = this.productUrls[product];
+      
+      const params = {
+        bbox: `${lon-0.1},${lat-0.1},${lon+0.1},${lat+0.1}`, // Bounding box de ~20km
+        time: `${startTime}/${endTime}`,
+        format: 'json',
+        variables: this.getProductVariables(product)
+      };
+
+      const response = await axios.get(url, {
+        headers: {
+          'Authorization': `Bearer ${authToken}`,
+          'Accept': 'application/json'
+        },
+        params,
+        timeout: 30000
+      });
+
+      return response.data;
+    } catch (error) {
+      throw new Error(`Failed to fetch ${product} data: ${error.message}`);
+    }
+  }
+
+  /**
+   * Obtiene las variables específicas para cada producto TEMPO
+   * @param {string} product - Producto TEMPO
+   * @returns {string} Variables separadas por coma
+   */
+  getProductVariables(product) {
+    const variables = {
+      NO2: 'nitrogen_dioxide_column_density,quality_flag,solar_zenith_angle',
+      O3: 'ozone_column_density,quality_flag,solar_zenith_angle',
+      HCHO: 'formaldehyde_column_density,quality_flag,solar_zenith_angle',
+      SO2: 'sulfur_dioxide_column_density,quality_flag,solar_zenith_angle'
+    };
+    return variables[product] || '';
+  }
+
+  /**
+   * Procesa los datos reales de TEMPO al formato estándar
+   * @param {Array} rawData - Datos crudos de TEMPO
+   * @param {number} lat - Latitud
+   * @param {number} lon - Longitud
+   * @returns {Array} Datos procesados
+   */
+  processRealTempoData(rawData, lat, lon) {
+    const processedData = [];
+    
+    // Agrupar datos por timestamp
+    const dataByTime = {};
+    
+    rawData.forEach(item => {
+      const timestamp = item.time || item.timestamp;
+      if (!dataByTime[timestamp]) {
+        dataByTime[timestamp] = {
+          timestamp: timestamp,
+          location: { lat, lon },
+          measurements: {},
+          metadata: {
+            pixelSize: '2.1 km x 4.5 km',
+            cloudCover: item.cloud_fraction || 0,
+            solarZenithAngle: item.solar_zenith_angle || 0,
+            dataQualityFlag: item.quality_flag || 0
+          }
+        };
+      }
+      
+      // Agregar mediciones por producto
+      if (item.nitrogen_dioxide_column_density !== undefined) {
+        dataByTime[timestamp].measurements.NO2 = {
+          value: this.convertColumnDensityToConcentration(item.nitrogen_dioxide_column_density, 'NO2'),
+          unit: 'μg/m³',
+          quality: this.interpretQualityFlag(item.quality_flag),
+          columnDensity: item.nitrogen_dioxide_column_density
+        };
+      }
+      
+      if (item.ozone_column_density !== undefined) {
+        dataByTime[timestamp].measurements.O3 = {
+          value: this.convertColumnDensityToConcentration(item.ozone_column_density, 'O3'),
+          unit: 'μg/m³',
+          quality: this.interpretQualityFlag(item.quality_flag),
+          columnDensity: item.ozone_column_density
+        };
+      }
+      
+      if (item.formaldehyde_column_density !== undefined) {
+        dataByTime[timestamp].measurements.HCHO = {
+          value: this.convertColumnDensityToConcentration(item.formaldehyde_column_density, 'HCHO'),
+          unit: 'μg/m³',
+          quality: this.interpretQualityFlag(item.quality_flag),
+          columnDensity: item.formaldehyde_column_density
+        };
+      }
+      
+      if (item.sulfur_dioxide_column_density !== undefined) {
+        dataByTime[timestamp].measurements.SO2 = {
+          value: this.convertColumnDensityToConcentration(item.sulfur_dioxide_column_density, 'SO2'),
+          unit: 'μg/m³',
+          quality: this.interpretQualityFlag(item.quality_flag),
+          columnDensity: item.sulfur_dioxide_column_density
+        };
+      }
+    });
+
+    // Convertir a array y ordenar por timestamp
+    Object.values(dataByTime).forEach(item => {
+      processedData.push(item);
+    });
+
+    return processedData.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+  }
+
+  /**
+   * Convierte densidad de columna a concentración superficial (aproximación)
+   * @param {number} columnDensity - Densidad de columna en molec/cm²
+   * @param {string} species - Especie química
+   * @returns {number} Concentración en μg/m³
+   */
+  convertColumnDensityToConcentration(columnDensity, species) {
+    // Factores de conversión aproximados (basados en literatura científica)
+    const conversionFactors = {
+      NO2: 1.88e-15, // molec/cm² to μg/m³
+      O3: 2.14e-15,
+      HCHO: 1.25e-15,
+      SO2: 2.66e-15
+    };
+    
+    const factor = conversionFactors[species] || 1e-15;
+    const concentration = columnDensity * factor;
+    
+    // Aplicar factor de altura de mezcla típica (1000m)
+    return Math.round(concentration * 1000 * 100) / 100;
+  }
+
+  /**
+   * Interpreta el flag de calidad de TEMPO
+   * @param {number} qualityFlag - Flag de calidad (0-3)
+   * @returns {string} Descripción de calidad
+   */
+  interpretQualityFlag(qualityFlag) {
+    switch (qualityFlag) {
+      case 0: return 'excellent';
+      case 1: return 'good';
+      case 2: return 'fair';
+      case 3: return 'poor';
+      default: return 'unknown';
     }
   }
 

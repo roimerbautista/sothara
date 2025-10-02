@@ -21,9 +21,10 @@ import {
 
 interface SidebarProps {
   userRole?: string; // Prop para simular el rol del usuario
+  config?: any; // Añadir la prop de configuración
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user' }) => {
+const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const navItems = [
@@ -119,13 +120,26 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user' }) => {
       </div>
       
       <div className="p-4 border-t border-[#282C34] text-sm text-gray-400">
-        <div className="flex items-center mb-2">
-          <span className="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
-          <span>Sistema Activo</span>
-        </div>
-        <p>TEMPO: Conectado</p>
-        <p>Estaciones: 42/45 activas</p>
-        <p>Última actualización: hace 2 min</p>
+        {config && config.apis && (
+          <>
+            <div className="flex items-center mb-2">
+              <span className={`w-3 h-3 rounded-full mr-2 ${config.apis.summary.dataMode === 'all_real' ? 'bg-green-500' : config.apis.summary.dataMode === 'mixed' ? 'bg-yellow-500' : 'bg-red-500'}`}></span>
+              <span>Modo de Datos: {config.apis.summary.dataMode === 'all_real' ? 'Real' : config.apis.summary.dataMode === 'mixed' ? 'Mixto' : 'Simulado'}</span>
+            </div>
+            <p>TEMPO: {config.apis.tempo.available ? 'Conectado' : 'Simulado'} {config.apis.tempo.configured ? '' : '(No Configurado)'}</p>
+            <p>OpenAQ: {config.apis.openaq.available ? 'Conectado' : 'Simulado'} {config.apis.openaq.configured ? '' : '(No Configurado)'}</p>
+            <p>Weather: {config.apis.weather.available ? 'Conectado' : 'Simulado'} {config.apis.weather.configured ? '' : '(No Configurado)'}</p>
+            {config.apis.summary.dataMode !== 'all_real' && (
+              <p className="mt-2 text-xs text-yellow-300">Algunas APIs no están configuradas o disponibles.</p>
+            )}
+          </>
+        )}
+        {!config && (
+          <div className="flex items-center mb-2">
+            <span className="w-3 h-3 bg-gray-500 rounded-full mr-2"></span>
+            <span>Cargando estado de APIs...</span>
+          </div>
+        )}
       </div>
       <div className="p-4 text-xs text-gray-500">
         <p>NASA Space Apps 2025</p>

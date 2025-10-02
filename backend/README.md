@@ -23,6 +23,14 @@ backend/
 
 ## Configuraciones necesarias
 - **.env**: Copia `.env.example` a `.env` y configura variables como PORT (puerto del servidor), TEMPO_API_KEY (clave API para NASA TEMPO), SUPABASE_URL y SUPABASE_ANON_KEY (credenciales para Supabase).
+- **Configuración de APIs Externas**:
+  Para habilitar la obtención de datos reales de las APIs externas, configura las siguientes variables de entorno en tu archivo `.env`:
+  - `NASA_EARTHDATA_USERNAME`: Tu nombre de usuario de NASA Earthdata para la API de TEMPO.
+  - `NASA_EARTHDATA_PASSWORD`: Tu contraseña de NASA Earthdata para la API de TEMPO.
+  - `OPENAQ_API_KEY`: (Opcional) Tu clave API de OpenAQ para datos de calidad del aire a nivel del suelo.
+  - `OPENWEATHER_API_KEY`: Tu clave API de OpenWeatherMap para datos meteorológicos.
+
+  Si estas variables no están configuradas, el sistema utilizará datos simulados para las APIs correspondientes. Puedes verificar el estado de la configuración de la API a través del endpoint `/api/config`.
 - **Dependencias**: Instala con `npm install`. Incluye Express, Axios para llamadas API, @supabase/supabase-js para la base de datos, etc. Actualiza con `npm update`.
 - **Otras**: Configura CORS si es necesario para el frontend, y considera agregar dotenv para cargar variables de entorno.
 

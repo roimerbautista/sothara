@@ -4,8 +4,17 @@ const moment = require('moment');
 class WeatherService {
   constructor() {
     this.openWeatherApiKey = process.env.OPENWEATHER_API_KEY;
-    this.baseUrl = 'https://api.openweathermap.org/data/2.5';
-    this.oneCallUrl = 'https://api.openweathermap.org/data/3.0/onecall';
+    this.baseUrl = process.env.OPENWEATHER_BASE_URL || 'https://api.openweathermap.org/data/2.5';
+    this.oneCallUrl = process.env.OPENWEATHER_ONECALL_URL || 'https://api.openweathermap.org/data/3.0/onecall';
+    
+    // Configuración de caché
+    this.cacheEnabled = process.env.ENABLE_DATA_CACHING === 'true';
+    this.cacheTTL = parseInt(process.env.CACHE_TTL_SECONDS) || 300;
+    this.dataCache = new Map();
+    
+    // Rate limiting
+    this.lastRequestTime = 0;
+    this.minRequestInterval = 1000; // 1 segundo entre requests
     
     // Parámetros meteorológicos relevantes para calidad del aire
     this.relevantParams = [
@@ -29,21 +38,54 @@ class WeatherService {
    */
   async getCurrentWeather(lat, lon) {
     try {
-      // En desarrollo, usar datos simulados
-      const mockData = this.generateMockCurrentWeather(lat, lon);
+      // Verificar caché primero
+      const cacheKey = `weather_current_${lat}_${lon}`;
+      if (this.cacheEnabled && this.dataCache.has(cacheKey)) {
+        const cached = this.dataCache.get(cacheKey);
+        if (moment().diff(cached.timestamp, 'seconds') < this.cacheTTL) {
+          console.log('Returning cached weather data');
+          return cached.data;
+        }
+      }
+
+      let realData = null;
       
-      // En producción, descomentar para usar la API real:
-      // const response = await this.makeWeatherAPICall('/weather', { lat, lon });
+      // Intentar obtener datos reales de OpenWeatherMap
+      if (this.openWeatherApiKey) {
+        try {
+          const response = await this.makeWeatherAPICall('/weather', { lat, lon });
+          realData = this.processCurrentWeatherData(response);
+          console.log('Successfully fetched real weather data');
+        } catch (apiError) {
+          console.warn('Failed to fetch real weather data, falling back to simulation:', apiError.message);
+        }
+      } else {
+        console.warn('OpenWeatherMap API key not configured, using simulated data');
+      }
       
-      return {
+      // Si no se pueden obtener datos reales, usar simulados
+      const data = realData || this.generateMockCurrentWeather(lat, lon);
+      
+      const response = {
         success: true,
-        data: mockData,
+        data: data,
         metadata: {
-          source: 'OpenWeatherMap',
+          source: realData ? 'OpenWeatherMap (Real)' : 'OpenWeatherMap (Simulated)',
           location: { lat, lon },
-          timestamp: moment().toISOString()
+          timestamp: moment().toISOString(),
+          dataType: realData ? 'real' : 'simulated'
         }
       };
+
+      // Guardar en caché
+      if (this.cacheEnabled) {
+        this.dataCache.set(cacheKey, {
+          data: response,
+          timestamp: moment()
+        });
+      }
+
+      return response;
     } catch (error) {
       console.error('Error fetching current weather:', error);
       return {
@@ -124,6 +166,129 @@ class WeatherService {
         error: error.message
       };
     }
+  }
+
+  /**
+   * Procesa datos reales de OpenWeatherMap al formato estándar
+   * @param {Object} weatherData - Datos crudos de OpenWeatherMap
+   * @returns {Object} Datos meteorológicos procesados
+   */
+  processCurrentWeatherData(weatherData) {
+    try {
+      return {
+        temperature: weatherData.main.temp,
+        feels_like: weatherData.main.feels_like,
+        humidity: weatherData.main.humidity,
+        pressure: weatherData.main.pressure,
+        wind: {
+          speed: weatherData.wind?.speed || 0,
+          direction: weatherData.wind?.deg || 0,
+          gust: weatherData.wind?.gust || weatherData.wind?.speed || 0
+        },
+        visibility: weatherData.visibility || 10000,
+        clouds: weatherData.clouds?.all || 0,
+        uv_index: weatherData.uvi || 0, // Disponible en OneCall API
+        weather: {
+          main: weatherData.weather[0]?.main || 'Clear',
+          description: weatherData.weather[0]?.description || 'clear sky'
+        },
+        precipitation: {
+          last_hour: weatherData.rain?.['1h'] || weatherData.snow?.['1h'] || 0,
+          probability: 0 // No disponible en current weather
+        },
+        air_quality_factors: {
+          mixing_height: this.estimateMixingHeight(weatherData),
+          atmospheric_stability: this.determineAtmosphericStability(weatherData),
+          inversion_strength: this.calculateInversionStrength(weatherData),
+          ventilation_coefficient: this.calculateVentilationCoefficient(weatherData)
+        }
+      };
+    } catch (error) {
+      console.error('Error processing weather data:', error);
+      throw new Error('Failed to process weather data');
+    }
+  }
+
+  /**
+   * Estima la altura de mezcla basada en datos meteorológicos
+   * @param {Object} weatherData - Datos meteorológicos
+   * @returns {number} Altura de mezcla estimada en metros
+   */
+  estimateMixingHeight(weatherData) {
+    const temp = weatherData.main.temp;
+    const windSpeed = weatherData.wind?.speed || 0;
+    const cloudCover = weatherData.clouds?.all || 0;
+    
+    // Estimación simplificada basada en temperatura y viento
+    let baseHeight = 500; // Altura base en metros
+    
+    // Ajustar por temperatura (convección térmica)
+    if (temp > 25) baseHeight += 800;
+    else if (temp > 15) baseHeight += 400;
+    
+    // Ajustar por viento (mezcla mecánica)
+    baseHeight += windSpeed * 50;
+    
+    // Ajustar por cobertura nubosa
+    if (cloudCover > 80) baseHeight -= 200;
+    
+    return Math.max(200, Math.min(3000, baseHeight));
+  }
+
+  /**
+   * Determina la estabilidad atmosférica
+   * @param {Object} weatherData - Datos meteorológicos
+   * @returns {string} Estabilidad atmosférica
+   */
+  determineAtmosphericStability(weatherData) {
+    const windSpeed = weatherData.wind?.speed || 0;
+    const cloudCover = weatherData.clouds?.all || 0;
+    const hour = new Date().getHours();
+    const isDay = hour >= 6 && hour <= 18;
+    
+    if (windSpeed > 6) return 'neutral';
+    if (isDay && cloudCover < 50) return 'unstable';
+    if (!isDay && cloudCover < 50) return 'stable';
+    return 'neutral';
+  }
+
+  /**
+   * Calcula la fuerza de inversión térmica
+   * @param {Object} weatherData - Datos meteorológicos
+   * @returns {number} Fuerza de inversión (0-10)
+   */
+  calculateInversionStrength(weatherData) {
+    const windSpeed = weatherData.wind?.speed || 0;
+    const cloudCover = weatherData.clouds?.all || 0;
+    const hour = new Date().getHours();
+    
+    let strength = 0;
+    
+    // Hora nocturna aumenta inversión
+    if (hour >= 22 || hour <= 6) strength += 4;
+    else if (hour >= 18 || hour <= 8) strength += 2;
+    
+    // Viento débil aumenta inversión
+    if (windSpeed < 2) strength += 3;
+    else if (windSpeed < 4) strength += 1;
+    
+    // Cielo despejado nocturno aumenta inversión
+    if (cloudCover < 30 && (hour >= 20 || hour <= 6)) strength += 3;
+    
+    return Math.min(10, strength);
+  }
+
+  /**
+   * Calcula el coeficiente de ventilación
+   * @param {Object} weatherData - Datos meteorológicos
+   * @returns {number} Coeficiente de ventilación
+   */
+  calculateVentilationCoefficient(weatherData) {
+    const windSpeed = weatherData.wind?.speed || 0;
+    const mixingHeight = this.estimateMixingHeight(weatherData);
+    
+    // Coeficiente = velocidad del viento × altura de mezcla
+    return Math.round(windSpeed * mixingHeight);
   }
 
   /**
@@ -569,28 +734,69 @@ class WeatherService {
   }
 
   /**
-   * Realiza llamada a la API meteorológica
+   * Realiza llamada a la API meteorológica con rate limiting
    * @param {string} endpoint - Endpoint de la API
    * @param {Object} params - Parámetros de la consulta
    * @returns {Object} Respuesta de la API
    */
   async makeWeatherAPICall(endpoint, params) {
-    if (!this.openWeatherApiKey) {
-      throw new Error('OpenWeather API key not configured');
-    }
-
-    const config = {
-      method: 'GET',
-      url: `${this.baseUrl}${endpoint}`,
-      params: {
-        ...params,
-        appid: this.openWeatherApiKey,
-        units: 'metric'
+    try {
+      if (!this.openWeatherApiKey) {
+        throw new Error('OpenWeather API key not configured');
       }
-    };
 
-    const response = await axios(config);
-    return response.data;
+      // Rate limiting interno
+      const now = Date.now();
+      const timeSinceLastRequest = now - this.lastRequestTime;
+      if (timeSinceLastRequest < this.minRequestInterval) {
+        await new Promise(resolve => setTimeout(resolve, this.minRequestInterval - timeSinceLastRequest));
+      }
+      this.lastRequestTime = Date.now();
+
+      const config = {
+        method: 'GET',
+        url: `${this.baseUrl}${endpoint}`,
+        params: {
+          ...params,
+          appid: this.openWeatherApiKey,
+          units: 'metric'
+        },
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'AeroSense/1.0.0 (NASA Space Apps Challenge 2025)'
+        },
+        timeout: 10000
+      };
+
+      console.log(`Making OpenWeatherMap API call to: ${config.url}`);
+      const response = await axios(config);
+      
+      if (!response.data) {
+        throw new Error('Empty response from OpenWeatherMap API');
+      }
+
+      return response.data;
+    } catch (error) {
+      // Manejo específico de errores de API
+      if (error.response) {
+        const status = error.response.status;
+        const message = error.response.data?.message || error.response.statusText;
+        
+        if (status === 401) {
+          throw new Error('OpenWeatherMap API authentication failed. Check your API key.');
+        } else if (status === 429) {
+          throw new Error('OpenWeatherMap API rate limit exceeded. Please try again later.');
+        } else if (status === 404) {
+          throw new Error('Weather data not found for the specified location.');
+        } else {
+          throw new Error(`OpenWeatherMap API error (${status}): ${message}`);
+        }
+      } else if (error.request) {
+        throw new Error('Network error connecting to OpenWeatherMap API. Check your internet connection.');
+      } else {
+        throw new Error(`Weather API configuration error: ${error.message}`);
+      }
+    }
   }
 }
 
