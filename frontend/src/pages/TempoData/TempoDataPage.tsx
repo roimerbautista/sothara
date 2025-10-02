@@ -96,7 +96,7 @@ const TempoDataPage: React.FC = () => {
         <div className="flex items-center space-x-3">
           <Satellite className="h-8 w-8 text-blue-600" />
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Datos TEMPO</h1>
+            <h1 className="text-3xl font-bold text-[var(--color--title)]">Datos TEMPO</h1>
             <p className="text-gray-600">Monitoreo satelital de contaminantes atmosféricos</p>
           </div>
         </div>

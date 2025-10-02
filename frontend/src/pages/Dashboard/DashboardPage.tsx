@@ -49,7 +49,7 @@ const DashboardPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">AeroSense Dashboard</h1>
+          <h1 className="text-3xl font-bold text-[var(--color--title)]">AeroSense Dashboard</h1>
           <p className="text-gray-600">Monitoreo de calidad del aire en tiempo real</p>
           <p className="text-sm text-gray-500">
             Última actualización: {currentTime.toLocaleString('es-ES')}

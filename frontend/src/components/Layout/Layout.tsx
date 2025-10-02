@@ -77,7 +77,7 @@ const Layout: React.FC = () => {
     <div className="flex h-screen bg-gray-100">
             <Sidebar config={config} />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
+        <header className="flex items-center justify-between p-4 bg-[var(--color--header)] border-b border-gray-200 ">
           <h1 className="text-2xl font-semibold text-gray-800"></h1>
           {/* Aquí puedes añadir elementos de la barra superior, como el perfil de usuario */}
           {config && (
@@ -88,7 +88,8 @@ const Layout: React.FC = () => {
             </div>
           )}
         </header>
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-4">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-[var(--color--fondo)] p-4">
+
           <Outlet />
         </main>
       </div>

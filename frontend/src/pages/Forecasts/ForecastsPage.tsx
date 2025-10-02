@@ -150,7 +150,7 @@ const ForecastsPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Pronósticos de Calidad del Aire</h1>
+          <h1 className="text-3xl font-bold text-[var(--color--title)]">Pronósticos de Calidad del Aire</h1>
           <p className="text-gray-600">Predicciones basadas en datos TEMPO y modelos meteorológicos</p>
         </div>
         <div className="flex items-center space-x-2">
