@@ -1,300 +1,358 @@
-const supabase = require('../services/supabase');
+const tempoDataService = require('../services/tempoDataService');
+const openAQService = require('../services/openAQService');
+const weatherService = require('../services/weatherService');
+const configService = require('../services/configService');
 
 /**
- * Obtener datos TEMPO con filtros espaciales y temporales
- * @param {Object} req - Objeto de solicitud Express
- * @param {Object} res - Objeto de respuesta Express
+ * Obtiene datos TEMPO para una ubicación específica
  */
 const getTempoData = async (req, res) => {
   try {
-    const { 
-      start_date, 
-      end_date, 
-      bbox, // [min_lon, min_lat, max_lon, max_lat]
-      radius, // {lon, lat, distance_km}
-      page = 1,
-      limit = 100,
-      pollutant // opcional: 'no2', 'o3', 'hcho'
-    } = req.query;
-
-    // Iniciar consulta
-    let query = supabase.from('tempo_data').select('*');
-
-    // Aplicar filtros temporales
-    if (start_date) {
-      query = query.gte('timestamp', start_date);
-    }
-    if (end_date) {
-      query = query.lte('timestamp', end_date);
+    const { lat, lon, startDate, endDate } = req.query;
+    
+    if (!lat || !lon) {
+      return res.status(400).json({ 
+        error: 'Latitud y longitud son requeridas' 
+      });
     }
 
-    // Aplicar filtros espaciales
-    if (bbox) {
-      const [min_lon, min_lat, max_lon, max_lat] = bbox.split(',').map(Number);
-      query = query.gte('longitude', min_lon)
-                   .lte('longitude', max_lon)
-                   .gte('latitude', min_lat)
-                   .lte('latitude', max_lat);
-    } else if (radius) {
-      const { lon, lat, distance_km } = JSON.parse(radius);
-      // Usar función PostGIS para filtrar por radio
-      query = query.filter(
-        `ST_DWithin(ST_MakePoint(longitude, latitude)::geography, ST_MakePoint(${lon}, ${lat})::geography, ${distance_km * 1000})`
-      );
-    }
+    const data = await tempoDataService.getTempoData(
+      parseFloat(lat), 
+      parseFloat(lon), 
+      startDate, 
+      endDate
+    );
 
-    // Filtrar por contaminante específico si se proporciona
-    if (pollutant) {
-      if (pollutant === 'no2') {
-        query = query.not('no2_column_density', 'is', null);
-      } else if (pollutant === 'o3') {
-        query = query.not('o3_column_density', 'is', null);
-      } else if (pollutant === 'hcho') {
-        query = query.not('hcho_column_density', 'is', null);
-      }
-    }
-
-    // Aplicar paginación
-    const from = (page - 1) * limit;
-    const to = from + limit - 1;
-    query = query.range(from, to);
-
-    // Ejecutar consulta
-    const { data, error, count } = await query;
-
-    if (error) {
-      console.error('Error al consultar datos TEMPO:', error);
-      return res.status(500).json({ error: 'Error al consultar datos TEMPO', details: error.message });
-    }
-
-    // Obtener el conteo total para la paginación
-    const { count: totalCount, error: countError } = await supabase
-      .from('tempo_data')
-      .select('*', { count: 'exact', head: true });
-
-    if (countError) {
-      console.error('Error al obtener conteo total:', countError);
-    }
-
-    return res.status(200).json({
-      data,
-      pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
-        total: totalCount || 'unknown'
-      }
-    });
+    const tempoApiStatus = await configService.checkTempoAPI();
+    
+    res.json({ ...data, apiStatus: tempoApiStatus });
   } catch (error) {
     console.error('Error en getTempoData:', error);
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    res.status(500).json({ 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
   }
 };
 
 /**
- * Obtener los datos TEMPO más recientes
- * @param {Object} req - Objeto de solicitud Express
- * @param {Object} res - Objeto de respuesta Express
+ * Obtiene pronóstico basado en datos TEMPO
  */
-const getLatestTempoData = async (req, res) => {
+const getTempoForecast = async (req, res) => {
   try {
-    const { 
-      hours = 24, // Últimas X horas
-      bbox, // [min_lon, min_lat, max_lon, max_lat]
-      radius, // {lon, lat, distance_km}
-      limit = 100
-    } = req.query;
-
-    // Calcular la fecha límite
-    const limitDate = new Date();
-    limitDate.setHours(limitDate.getHours() - parseInt(hours));
-
-    // Iniciar consulta
-    let query = supabase
-      .from('tempo_data')
-      .select('*')
-      .gte('timestamp', limitDate.toISOString())
-      .order('timestamp', { ascending: false })
-      .limit(limit);
-
-    // Aplicar filtros espaciales
-    if (bbox) {
-      const [min_lon, min_lat, max_lon, max_lat] = bbox.split(',').map(Number);
-      query = query.gte('longitude', min_lon)
-                   .lte('longitude', max_lon)
-                   .gte('latitude', min_lat)
-                   .lte('latitude', max_lat);
-    } else if (radius) {
-      const { lon, lat, distance_km } = JSON.parse(radius);
-      // Usar función PostGIS para filtrar por radio
-      query = query.filter(
-        `ST_DWithin(ST_MakePoint(longitude, latitude)::geography, ST_MakePoint(${lon}, ${lat})::geography, ${distance_km * 1000})`
-      );
+    const { lat, lon, hours = 24 } = req.query;
+    
+    if (!lat || !lon) {
+      return res.status(400).json({ 
+        error: 'Latitud y longitud son requeridas' 
+      });
     }
 
-    // Ejecutar consulta
-    const { data, error } = await query;
+    const forecast = await tempoDataService.getForecast(
+      parseFloat(lat), 
+      parseFloat(lon), 
+      parseInt(hours)
+    );
 
-    if (error) {
-      console.error('Error al consultar datos TEMPO recientes:', error);
-      return res.status(500).json({ error: 'Error al consultar datos TEMPO recientes', details: error.message });
-    }
-
-    return res.status(200).json({ data });
+    const tempoApiStatus = await configService.checkTempoAPI();
+    
+    res.json({ ...forecast, apiStatus: tempoApiStatus });
   } catch (error) {
-    console.error('Error en getLatestTempoData:', error);
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    console.error('Error en getTempoForecast:', error);
+    res.status(500).json({ 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
   }
 };
 
 /**
- * Insertar nuevos datos TEMPO
- * @param {Object} req - Objeto de solicitud Express
- * @param {Object} res - Objeto de respuesta Express
+ * Obtiene datos integrados de múltiples fuentes
  */
-const insertTempoData = async (req, res) => {
+const getIntegratedData = async (req, res) => {
   try {
-    const tempoData = req.body;
-
-    // Validar datos requeridos
-    if (!Array.isArray(tempoData)) {
-      return res.status(400).json({ error: 'Se espera un array de datos TEMPO' });
+    const { lat, lon, radius = 25 } = req.query;
+    
+    if (!lat || !lon) {
+      return res.status(400).json({ 
+        error: 'Latitud y longitud son requeridas' 
+      });
     }
 
-    // Validar cada registro
-    for (const record of tempoData) {
-      if (!record.timestamp || !record.latitude || !record.longitude) {
-        return res.status(400).json({ 
-          error: 'Datos incompletos', 
-          details: 'Cada registro debe tener timestamp, latitude y longitude' 
-        });
+    const latitude = parseFloat(lat);
+    const longitude = parseFloat(lon);
+    const searchRadius = parseFloat(radius);
+
+    // Obtener datos de todas las fuentes en paralelo
+    const [tempoData, groundData, weatherData] = await Promise.all([
+      tempoDataService.getTempoData(latitude, longitude),
+      openAQService.getGroundMeasurements(latitude, longitude, searchRadius),
+      weatherService.getCurrentWeather(latitude, longitude)
+    ]);
+
+    const apiStatus = await configService.checkAllAPIs();
+
+    // Analizar impacto meteorológico
+    const weatherImpact = await weatherService.analyzeWeatherImpact(
+      weatherData.data, 
+      tempoData.data
+    );
+
+    // Comparar datos TEMPO con mediciones terrestres
+    const validation = await openAQService.compareWithTempo(
+      tempoData.data || [], 
+      groundData.data || []
+    );
+
+    const integratedResponse = {
+      success: true,
+      location: { lat: latitude, lon: longitude },
+      timestamp: new Date().toISOString(),
+      data: {
+        satellite: tempoData,
+        ground: groundData,
+        weather: weatherData,
+        analysis: {
+          weather_impact: weatherImpact,
+          data_validation: validation
+        }
+      },
+      summary: {
+        data_sources: 3,
+        ground_stations: groundData.data?.length || 0,
+        weather_conditions: weatherData.data?.weather?.main || 'Unknown',
+        overall_air_quality: calculateOverallAQI(tempoData.data, groundData.data)
+      },
+      apiStatus: apiStatus // Incluir el estado de la API aquí
+    };
+
+    res.json(integratedResponse);
+  } catch (error) {
+    console.error('Error en getIntegratedData:', error);
+    res.status(500).json({ 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+};
+
+/**
+ * Obtiene estaciones de monitoreo cercanas
+ */
+const getNearbyStations = async (req, res) => {
+  try {
+    const { lat, lon, radius = 50 } = req.query;
+    
+    if (!lat || !lon) {
+      return res.status(400).json({ 
+        error: 'Latitud y longitud son requeridas' 
+      });
+    }
+
+    const stations = await openAQService.getNearbyStations(
+      parseFloat(lat), 
+      parseFloat(lon), 
+      parseFloat(radius)
+    );
+
+    const openAqApiStatus = await configService.checkOpenAQAPI();
+    
+    res.json({ ...stations, apiStatus: openAqApiStatus });
+  } catch (error) {
+    console.error('Error en getNearbyStations:', error);
+    res.status(500).json({ 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+};
+
+/**
+ * Obtiene pronóstico meteorológico extendido
+ */
+const getWeatherForecast = async (req, res) => {
+  try {
+    const { lat, lon, days = 5 } = req.query;
+    
+    if (!lat || !lon) {
+      return res.status(400).json({ 
+        error: 'Latitud y longitud son requeridas' 
+      });
+    }
+
+    const forecast = await weatherService.getWeatherForecast(
+      parseFloat(lat), 
+      parseFloat(lon), 
+      parseInt(days)
+    );
+
+    const weatherApiStatus = await configService.checkWeatherAPI();
+    
+    res.json({ ...forecast, apiStatus: weatherApiStatus });
+  } catch (error) {
+    console.error('Error en getWeatherForecast:', error);
+    res.status(500).json({ 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+};
+
+/**
+ * Obtiene estadísticas de disponibilidad de datos
+ */
+const getDataAvailability = async (req, res) => {
+  try {
+    const availability = await tempoDataService.getDataAvailability();
+    const tempoApiStatus = await configService.checkTempoAPI();
+    res.json({ ...availability, apiStatus: tempoApiStatus });
+  } catch (error) {
+    console.error('Error en getDataAvailability:', error);
+    res.status(500).json({ 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+};
+
+/**
+ * Obtiene análisis de calidad del aire para múltiples ubicaciones
+ */
+const getRegionalAnalysis = async (req, res) => {
+  try {
+    const { locations } = req.body; // Array de {lat, lon, name}
+    
+    if (!locations || !Array.isArray(locations)) {
+      return res.status(400).json({ 
+        error: 'Se requiere un array de ubicaciones' 
+      });
+    }
+
+    const analysisPromises = locations.map(async (location) => {
+      try {
+        const [tempoData, groundData, weatherData] = await Promise.all([
+          tempoDataService.getTempoData(location.lat, location.lon),
+          openAQService.getGroundMeasurements(location.lat, location.lon, 15),
+          weatherService.getCurrentWeather(location.lat, location.lon)
+        ]);
+
+        const apiStatus = await configService.checkAllAPIs();
+
+        return {
+          location: location,
+          aqi: calculateLocationAQI(tempoData.data, groundData.data),
+          weather: weatherData.data?.weather?.main || 'Unknown',
+          data_quality: assessDataQuality(tempoData, groundData),
+          timestamp: new Date().toISOString(),
+          apiStatus: apiStatus // Incluir el estado de la API aquí
+        };
+      } catch (error) {
+        return {
+          location: location,
+          error: error.message,
+          timestamp: new Date().toISOString()
+        };
       }
+    });
 
-      // Validar al menos un contaminante
-      if (!record.no2_column_density && !record.o3_column_density && !record.hcho_column_density) {
-        return res.status(400).json({ 
-          error: 'Datos incompletos', 
-          details: 'Cada registro debe tener al menos un contaminante (NO2, O3 o HCHO)' 
-        });
+    const results = await Promise.all(analysisPromises);
+    
+    res.json({
+      success: true,
+      regional_analysis: results,
+      summary: {
+        total_locations: locations.length,
+        successful_analyses: results.filter(r => !r.error).length,
+        average_aqi: calculateAverageAQI(results),
+        generated_at: new Date().toISOString()
       }
-    }
-
-    // Insertar datos
-    const { data, error } = await supabase
-      .from('tempo_data')
-      .insert(tempoData);
-
-    if (error) {
-      console.error('Error al insertar datos TEMPO:', error);
-      return res.status(500).json({ error: 'Error al insertar datos TEMPO', details: error.message });
-    }
-
-    return res.status(201).json({ 
-      message: `${tempoData.length} registros insertados correctamente`,
-      data
     });
   } catch (error) {
-    console.error('Error en insertTempoData:', error);
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
-  }
-};
-
-/**
- * Obtener estadísticas de datos TEMPO
- * @param {Object} req - Objeto de solicitud Express
- * @param {Object} res - Objeto de respuesta Express
- */
-const getTempoStatistics = async (req, res) => {
-  try {
-    const { 
-      start_date, 
-      end_date, 
-      bbox, // [min_lon, min_lat, max_lon, max_lat]
-      pollutant = 'no2' // 'no2', 'o3', 'hcho'
-    } = req.query;
-
-    // Validar fechas
-    if (!start_date || !end_date) {
-      return res.status(400).json({ error: 'Se requieren fechas de inicio y fin' });
-    }
-
-    // Determinar la columna de contaminante
-    let pollutantColumn;
-    switch (pollutant) {
-      case 'no2':
-        pollutantColumn = 'no2_column_density';
-        break;
-      case 'o3':
-        pollutantColumn = 'o3_column_density';
-        break;
-      case 'hcho':
-        pollutantColumn = 'hcho_column_density';
-        break;
-      default:
-        pollutantColumn = 'no2_column_density';
-    }
-
-    // Construir consulta para estadísticas
-    let query = supabase.rpc('get_tempo_statistics', { 
-      start_date, 
-      end_date,
-      pollutant_column: pollutantColumn
+    console.error('Error en getRegionalAnalysis:', error);
+    res.status(500).json({ 
+      error: 'Error interno del servidor',
+      details: error.message 
     });
-
-    // Aplicar filtro espacial si existe
-    if (bbox) {
-      const [min_lon, min_lat, max_lon, max_lat] = bbox.split(',').map(Number);
-      query = query.gte('longitude', min_lon)
-                   .lte('longitude', max_lon)
-                   .gte('latitude', min_lat)
-                   .lte('latitude', max_lat);
-    }
-
-    // Ejecutar consulta
-    const { data, error } = await query;
-
-    if (error) {
-      console.error('Error al obtener estadísticas TEMPO:', error);
-      return res.status(500).json({ error: 'Error al obtener estadísticas', details: error.message });
-    }
-
-    // Si no hay función RPC, hacer cálculos manualmente
-    if (!data) {
-      // Consulta alternativa para estadísticas
-      const { data: rawData, error: rawError } = await supabase
-        .from('tempo_data')
-        .select(`timestamp, latitude, longitude, ${pollutantColumn}`)
-        .gte('timestamp', start_date)
-        .lte('timestamp', end_date)
-        .not(pollutantColumn, 'is', null);
-
-      if (rawError) {
-        console.error('Error al obtener datos para estadísticas:', rawError);
-        return res.status(500).json({ error: 'Error al obtener datos para estadísticas', details: rawError.message });
-      }
-
-      // Calcular estadísticas manualmente
-      const values = rawData.map(item => item[pollutantColumn]).filter(val => val !== null);
-      const statistics = {
-        count: values.length,
-        min: Math.min(...values),
-        max: Math.max(...values),
-        avg: values.reduce((sum, val) => sum + val, 0) / values.length,
-        pollutant
-      };
-
-      return res.status(200).json({ statistics });
-    }
-
-    return res.status(200).json({ statistics: data });
-  } catch (error) {
-    console.error('Error en getTempoStatistics:', error);
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
 };
+
+// Funciones auxiliares
+function calculateOverallAQI(tempoData, groundData) {
+  // Simplificación: calcular AQI basado en datos disponibles
+  if (!tempoData || tempoData.length === 0) return 'No data';
+  
+  const latestTempo = tempoData[tempoData.length - 1];
+  if (!latestTempo || !latestTempo.measurements) return 'No data';
+  
+  const no2 = latestTempo.measurements.NO2?.value || 0;
+  const o3 = latestTempo.measurements.O3?.value || 0;
+  
+  // Conversión simplificada a AQI
+  const no2_aqi = Math.min(Math.round(no2 * 2), 500);
+  const o3_aqi = Math.min(Math.round(o3 * 1.5), 500);
+  
+  const maxAQI = Math.max(no2_aqi, o3_aqi);
+  
+  if (maxAQI <= 50) return 'Bueno';
+  if (maxAQI <= 100) return 'Moderado';
+  if (maxAQI <= 150) return 'Insalubre para grupos sensibles';
+  if (maxAQI <= 200) return 'Insalubre';
+  return 'Muy insalubre';
+}
+
+function calculateLocationAQI(tempoData, groundData) {
+  // Similar al anterior pero retorna valor numérico
+  if (!tempoData || tempoData.length === 0) return null;
+  
+  const latestTempo = tempoData[tempoData.length - 1];
+  if (!latestTempo || !latestTempo.measurements) return null;
+  
+  const no2 = latestTempo.measurements.NO2?.value || 0;
+  const o3 = latestTempo.measurements.O3?.value || 0;
+  
+  const no2_aqi = Math.min(Math.round(no2 * 2), 500);
+  const o3_aqi = Math.min(Math.round(o3 * 1.5), 500);
+  
+  return Math.max(no2_aqi, o3_aqi);
+}
+
+function assessDataQuality(tempoData, groundData) {
+  let score = 0;
+  let factors = 0;
+  
+  if (tempoData.success) {
+    score += 3;
+    factors++;
+  }
+  
+  if (groundData.success && groundData.data && groundData.data.length > 0) {
+    score += 2;
+    factors++;
+  }
+  
+  if (factors === 0) return 'No data';
+  
+  const average = score / factors;
+  if (average >= 2.5) return 'Excellent';
+  if (average >= 2) return 'Good';
+  if (average >= 1.5) return 'Fair';
+  return 'Poor';
+}
+
+function calculateAverageAQI(results) {
+  const validResults = results.filter(r => !r.error && r.aqi !== null);
+  if (validResults.length === 0) return null;
+  
+  const sum = validResults.reduce((acc, r) => acc + r.aqi, 0);
+  return Math.round(sum / validResults.length);
+}
 
 module.exports = {
   getTempoData,
-  getLatestTempoData,
-  insertTempoData,
-  getTempoStatistics
+  getTempoForecast,
+  getIntegratedData,
+  getNearbyStations,
+  getWeatherForecast,
+  getDataAvailability,
+  getRegionalAnalysis
 };

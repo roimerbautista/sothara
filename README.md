@@ -1,18 +1,64 @@
-# 🌍 TEMPO Air Quality Monitor
+# 🛰️ AeroSense
 
-Aplicación web para pronosticar la calidad del aire en América del Norte integrando datos en **tiempo real** de la misión **NASA TEMPO**.
+**Pronóstico de Calidad del Aire usando Datos TEMPO de NASA**
 
-El objetivo es **notificar a los usuarios sobre condiciones de mala calidad del aire** y **apoyar decisiones de salud pública** mediante pronósticos confiables y visualizaciones interactivas.
+[![NASA Space Apps Challenge 2025](https://img.shields.io/badge/NASA%20Space%20Apps-2025-blue.svg)](https://www.spaceappschallenge.org/)
+[![Challenge](https://img.shields.io/badge/Challenge-From%20EarthData%20to%20Action-green.svg)](https://www.spaceappschallenge.org/2025/challenges/from-earthdata-to-action-cloud-computing-with-earth-observation-data-for-predicting-cleaner-safer-skies/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
----
+## 🌍 Descripción del Proyecto
 
-## 🚀 Características principales
+AeroSense es una aplicación web innovadora que integra datos satelitales TEMPO de NASA con mediciones terrestres y datos meteorológicos para proporcionar pronósticos precisos de calidad del aire y alertas de salud pública en tiempo real.
 
-* 📡 **Integración en tiempo real** con la API oficial de **NASA TEMPO**.
-* 📊 **Visualización interactiva** mediante gráficas y mapas dinámicos.
-* ⚡ **Pronósticos de corto plazo** de la calidad del aire.
-* 🔔 **Notificaciones** de alerta ante niveles peligrosos de contaminación.
-* ☁️ **Escalabilidad local/cloud**, lista para despliegue en la nube.
+### 🎯 Desafío NASA Space Apps 2025
+**"From EarthData to Action: Cloud Computing with Earth Observation Data for Predicting Cleaner, Safer Skies"**
+
+La misión TEMPO de NASA está revolucionando el monitoreo de calidad del aire en América del Norte. AeroSense aprovecha estos datos para crear una herramienta accesible que ayuda a las comunidades a tomar decisiones informadas sobre su salud y actividades al aire libre.
+
+## ✨ Características Principales
+
+### 🛰️ Integración de Datos Múltiples
+- **Datos TEMPO**: Mediciones satelitales horarias de NO₂, O₃, HCHO, SO₂
+- **Estaciones Terrestres**: Validación con datos de OpenAQ y redes Pandora
+- **Datos Meteorológicos**: Análisis de impacto climático en calidad del aire
+
+### 📊 Visualizaciones Avanzadas
+- Dashboard interactivo en tiempo real
+- Gráficos de tendencias temporales
+- Mapas de calidad del aire por zonas
+- Análisis comparativo de contaminantes
+
+### 🚨 Sistema de Alertas Inteligente
+- Notificaciones personalizadas por grupos vulnerables
+- Alertas de salud basadas en condiciones locales
+- Recomendaciones específicas por actividad
+
+### 🏥 Análisis de Impacto en Salud
+- Evaluación de riesgos por grupos poblacionales
+- Recomendaciones para grupos sensibles
+- Información de emergencia y contactos
+
+## 🏗️ Arquitectura del Sistema
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Frontend      │    │    Backend      │    │  Fuentes Datos  │
+│   (React/TS)    │◄──►│   (Node.js)     │◄──►│                 │
+│                 │    │                 │    │ • NASA TEMPO    │
+│ • Dashboard     │    │ • APIs REST     │    │ • OpenAQ        │
+│ • Visualizaciones│    │ • Integración   │    │ • Weather APIs  │
+│ • Alertas       │    │ • ML Forecasts  │    │ • Pandora       │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+```
+
+## 🚀 Instalación y Configuración
+
+### Prerrequisitos
+- Node.js 18+ 
+- npm o yarn
+- Git
+
+### Instalación Rápida
 
 ---
 
