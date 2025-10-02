@@ -6,52 +6,38 @@ const tempoController = require('../controllers/tempoController');
  * @swagger
  * /api/tempo/data:
  *   get:
- *     summary: Obtiene datos satelitales TEMPO con filtros espaciales y temporales
+ *     summary: Obtener datos TEMPO para una ubicación específica
  *     tags: [TEMPO]
  *     parameters:
  *       - in: query
- *         name: start_date
+ *         name: lat
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Latitud
+ *       - in: query
+ *         name: lon
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Longitud
+ *       - in: query
+ *         name: startDate
  *         schema:
  *           type: string
  *           format: date-time
  *         description: Fecha de inicio (ISO 8601)
  *       - in: query
- *         name: end_date
+ *         name: endDate
  *         schema:
  *           type: string
  *           format: date-time
  *         description: Fecha de fin (ISO 8601)
- *       - in: query
- *         name: bbox
- *         schema:
- *           type: string
- *         description: Bounding box [min_lon,min_lat,max_lon,max_lat]
- *       - in: query
- *         name: radius
- *         schema:
- *           type: string
- *         description: Radio de búsqueda {lon, lat, distance_km}
- *       - in: query
- *         name: page
- *         schema:
- *           type: integer
- *           default: 1
- *         description: Número de página
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           default: 100
- *         description: Límite de resultados por página
- *       - in: query
- *         name: pollutant
- *         schema:
- *           type: string
- *           enum: [no2, o3, hcho]
- *         description: Filtrar por contaminante específico
  *     responses:
  *       200:
- *         description: Lista de datos TEMPO
+ *         description: Datos TEMPO obtenidos exitosamente
+ *       400:
+ *         description: Parámetros requeridos faltantes
  *       500:
  *         description: Error del servidor
  */
@@ -59,130 +45,190 @@ router.get('/data', tempoController.getTempoData);
 
 /**
  * @swagger
- * /api/tempo/latest:
+ * /api/tempo/forecast:
  *   get:
- *     summary: Obtiene los datos TEMPO más recientes
+ *     summary: Obtener pronóstico basado en datos TEMPO
  *     tags: [TEMPO]
  *     parameters:
+ *       - in: query
+ *         name: lat
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Latitud
+ *       - in: query
+ *         name: lon
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Longitud
  *       - in: query
  *         name: hours
  *         schema:
  *           type: integer
  *           default: 24
- *         description: Últimas X horas
- *       - in: query
- *         name: bbox
- *         schema:
- *           type: string
- *         description: Bounding box [min_lon,min_lat,max_lon,max_lat]
- *       - in: query
- *         name: radius
- *         schema:
- *           type: string
- *         description: Radio de búsqueda {lon, lat, distance_km}
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           default: 100
- *         description: Límite de resultados
+ *         description: Horas de pronóstico
  *     responses:
  *       200:
- *         description: Datos TEMPO más recientes
+ *         description: Pronóstico generado exitosamente
+ *       400:
+ *         description: Parámetros requeridos faltantes
  *       500:
  *         description: Error del servidor
  */
-router.get('/latest', tempoController.getLatestTempoData);
+router.get('/forecast', tempoController.getTempoForecast);
 
 /**
  * @swagger
- * /api/tempo/data:
+ * /api/tempo/integrated:
+ *   get:
+ *     summary: Obtener datos integrados de múltiples fuentes
+ *     tags: [TEMPO]
+ *     parameters:
+ *       - in: query
+ *         name: lat
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Latitud
+ *       - in: query
+ *         name: lon
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Longitud
+ *       - in: query
+ *         name: radius
+ *         schema:
+ *           type: number
+ *           default: 25
+ *         description: Radio de búsqueda en km
+ *     responses:
+ *       200:
+ *         description: Datos integrados obtenidos exitosamente
+ *       400:
+ *         description: Parámetros requeridos faltantes
+ *       500:
+ *         description: Error del servidor
+ */
+router.get('/integrated', tempoController.getIntegratedData);
+
+/**
+ * @swagger
+ * /api/tempo/stations:
+ *   get:
+ *     summary: Obtener estaciones de monitoreo cercanas
+ *     tags: [TEMPO]
+ *     parameters:
+ *       - in: query
+ *         name: lat
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Latitud
+ *       - in: query
+ *         name: lon
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Longitud
+ *       - in: query
+ *         name: radius
+ *         schema:
+ *           type: number
+ *           default: 50
+ *         description: Radio de búsqueda en km
+ *     responses:
+ *       200:
+ *         description: Estaciones encontradas exitosamente
+ *       400:
+ *         description: Parámetros requeridos faltantes
+ *       500:
+ *         description: Error del servidor
+ */
+router.get('/stations', tempoController.getNearbyStations);
+
+/**
+ * @swagger
+ * /api/tempo/weather:
+ *   get:
+ *     summary: Obtener pronóstico meteorológico
+ *     tags: [TEMPO]
+ *     parameters:
+ *       - in: query
+ *         name: lat
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Latitud
+ *       - in: query
+ *         name: lon
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Longitud
+ *       - in: query
+ *         name: days
+ *         schema:
+ *           type: integer
+ *           default: 5
+ *         description: Días de pronóstico
+ *     responses:
+ *       200:
+ *         description: Pronóstico meteorológico obtenido exitosamente
+ *       400:
+ *         description: Parámetros requeridos faltantes
+ *       500:
+ *         description: Error del servidor
+ */
+router.get('/weather', tempoController.getWeatherForecast);
+
+/**
+ * @swagger
+ * /api/tempo/availability:
+ *   get:
+ *     summary: Obtener estadísticas de disponibilidad de datos
+ *     tags: [TEMPO]
+ *     responses:
+ *       200:
+ *         description: Estadísticas de disponibilidad obtenidas exitosamente
+ *       500:
+ *         description: Error del servidor
+ */
+router.get('/availability', tempoController.getDataAvailability);
+
+/**
+ * @swagger
+ * /api/tempo/regional-analysis:
  *   post:
- *     summary: Inserta nuevos datos TEMPO
+ *     summary: Obtener análisis regional de calidad del aire
  *     tags: [TEMPO]
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
- *             type: array
- *             items:
- *               type: object
- *               required:
- *                 - timestamp
- *                 - latitude
- *                 - longitude
- *               properties:
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *                 latitude:
- *                   type: number
- *                 longitude:
- *                   type: number
- *                 no2_column_density:
- *                   type: number
- *                 o3_column_density:
- *                   type: number
- *                 hcho_column_density:
- *                   type: number
- *                 quality_flag:
- *                   type: integer
- *                 solar_zenith_angle:
- *                   type: number
- *                 viewing_zenith_angle:
- *                   type: number
- *     responses:
- *       201:
- *         description: Datos insertados correctamente
- *       400:
- *         description: Datos inválidos
- *       500:
- *         description: Error del servidor
- */
-router.post('/data', tempoController.insertTempoData);
-
-/**
- * @swagger
- * /api/tempo/statistics:
- *   get:
- *     summary: Obtiene estadísticas de datos TEMPO
- *     tags: [TEMPO]
- *     parameters:
- *       - in: query
- *         name: start_date
- *         required: true
- *         schema:
- *           type: string
- *           format: date-time
- *         description: Fecha de inicio (ISO 8601)
- *       - in: query
- *         name: end_date
- *         required: true
- *         schema:
- *           type: string
- *           format: date-time
- *         description: Fecha de fin (ISO 8601)
- *       - in: query
- *         name: bbox
- *         schema:
- *           type: string
- *         description: Bounding box [min_lon,min_lat,max_lon,max_lat]
- *       - in: query
- *         name: pollutant
- *         schema:
- *           type: string
- *           enum: [no2, o3, hcho]
- *           default: no2
- *         description: Contaminante para estadísticas
+ *             type: object
+ *             properties:
+ *               locations:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     lat:
+ *                       type: number
+ *                     lon:
+ *                       type: number
+ *                     name:
+ *                       type: string
  *     responses:
  *       200:
- *         description: Estadísticas de datos TEMPO
+ *         description: Análisis regional completado exitosamente
  *       400:
- *         description: Parámetros inválidos
+ *         description: Datos de ubicaciones requeridos
  *       500:
  *         description: Error del servidor
  */
-router.get('/statistics', tempoController.getTempoStatistics);
+router.post('/regional-analysis', tempoController.getRegionalAnalysis);
 
 module.exports = router;
