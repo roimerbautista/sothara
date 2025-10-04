@@ -1,14 +1,80 @@
 import React, { useState, useEffect } from 'react';
-import { MapPin, Wind, Eye, Thermometer, Droplets, AlertTriangle, TrendingUp, Satellite } from 'lucide-react';
+import { MapPin, Wind, Eye, Thermometer, Droplets, AlertTriangle, TrendingUp, Satellite, Cloud, Sun, CloudRain } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import WeatherCard from '../../components/WeatherCard/WeatherCard';
 
 const DashboardPage: React.FC = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [weatherData, setWeatherData] = useState<any>(null);
+  const [loadingWeather, setLoadingWeather] = useState<boolean>(false);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
+
+  const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(() => {
+    const savedLocation = localStorage.getItem('userLocation');
+    return savedLocation ? JSON.parse(savedLocation) : null;
+  });
+
+  const defaultLat = -12.046374;
+  const defaultLon = -77.042793;
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  const getUserLocation = () => {
+    setLoadingWeather(true);
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const newLocation = {
+            lat: position.coords.latitude,
+            lon: position.coords.longitude,
+          };
+          setUserLocation(newLocation);
+          localStorage.setItem('userLocation', JSON.stringify(newLocation));
+        },
+        (error) => {
+          console.error("Error getting user location:", error);
+          setWeatherError("No se pudo obtener la ubicación actual. Usando ubicación predeterminada.");
+          const defaultLocation = { lat: defaultLat, lon: defaultLon };
+          setUserLocation(defaultLocation);
+          localStorage.setItem('userLocation', JSON.stringify(defaultLocation));
+        }
+      );
+    } else {
+      setWeatherError("Geolocalización no soportada por este navegador. Usando ubicación predeterminada.");
+      const defaultLocation = { lat: defaultLat, lon: defaultLon };
+      setUserLocation(defaultLocation);
+      localStorage.setItem('userLocation', JSON.stringify(defaultLocation));
+    }
+  };
+
+  const fetchWeatherData = async () => {
+    if (!userLocation) return; // Don't fetch if location is not yet determined
+
+    try {
+      const response = await fetch(`/api/weather/current?lat=${userLocation.lat}&lon=${userLocation.lon}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      setWeatherData(data);
+    } catch (error: any) {
+      setWeatherError(error.message);
+    } finally {
+      setLoadingWeather(false);
+    }
+  };
+
+  useEffect(() => {
+    if (userLocation) {
+      fetchWeatherData();
+    } else {
+      // If no saved location, try to get current location on initial load
+      getUserLocation();
+    }
+  }, [userLocation]);
 
   // Datos simulados para las visualizaciones
   const airQualityData = [
@@ -115,6 +181,14 @@ const DashboardPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Sección de Clima */}
+      <WeatherCard
+        weatherData={weatherData}
+        loading={loadingWeather}
+        error={weatherError}
+        onRefresh={getUserLocation}
+      />
 
       {/* Gráfico de tendencias */}
       <div className="bg-white p-6 rounded-lg shadow-md">

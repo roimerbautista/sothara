@@ -176,36 +176,31 @@ class WeatherService {
   processCurrentWeatherData(weatherData) {
     try {
       return {
-        temperature: weatherData.main.temp,
-        feels_like: weatherData.main.feels_like,
-        humidity: weatherData.main.humidity,
-        pressure: weatherData.main.pressure,
+        main: {
+          temp: weatherData.main.temp,
+          feels_like: weatherData.main.feels_like,
+          humidity: weatherData.main.humidity,
+          pressure: weatherData.main.pressure,
+        },
         wind: {
           speed: weatherData.wind?.speed || 0,
-          direction: weatherData.wind?.deg || 0,
+          deg: weatherData.wind?.deg || 0,
           gust: weatherData.wind?.gust || weatherData.wind?.speed || 0
         },
         visibility: weatherData.visibility || 10000,
-        clouds: weatherData.clouds?.all || 0,
-        uv_index: weatherData.uvi || 0, // Disponible en OneCall API
-        weather: {
-          main: weatherData.weather[0]?.main || 'Clear',
-          description: weatherData.weather[0]?.description || 'clear sky'
+        clouds: {
+          all: weatherData.clouds?.all || 0
         },
-        precipitation: {
-          last_hour: weatherData.rain?.['1h'] || weatherData.snow?.['1h'] || 0,
-          probability: 0 // No disponible en current weather
-        },
-        air_quality_factors: {
-          mixing_height: this.estimateMixingHeight(weatherData),
-          atmospheric_stability: this.determineAtmosphericStability(weatherData),
-          inversion_strength: this.calculateInversionStrength(weatherData),
-          ventilation_coefficient: this.calculateVentilationCoefficient(weatherData)
+        weather: weatherData.weather || [],
+        name: weatherData.name,
+        dt: weatherData.dt,
+        sys: {
+          country: weatherData.sys?.country
         }
       };
     } catch (error) {
-      console.error('Error processing weather data:', error);
-      throw new Error('Failed to process weather data');
+      console.error('Error processing current weather data:', error);
+      throw error;
     }
   }
 
@@ -315,33 +310,30 @@ class WeatherService {
     const temperature = baseTemp + tempVariation + (Math.random() - 0.5) * 6;
 
     return {
-      temperature: Math.round(temperature * 10) / 10,
-      feels_like: Math.round((temperature + (Math.random() - 0.5) * 3) * 10) / 10,
-      humidity: Math.round(40 + Math.random() * 40), // 40-80%
-      pressure: Math.round(1013 + (Math.random() - 0.5) * 30), // 998-1028 hPa
+      main: {
+        temp: Math.round(temperature * 10) / 10,
+        feels_like: Math.round((temperature + (Math.random() - 0.5) * 3) * 10) / 10,
+        humidity: Math.round(40 + Math.random() * 40) // 40-80%
+      },
+      weather: [
+        {
+          id: 800,
+          main: 'Clear',
+          description: 'cielo claro',
+          icon: '01d'
+        }
+      ],
       wind: {
-        speed: Math.round((2 + Math.random() * 15) * 10) / 10, // 2-17 m/s
-        direction: Math.round(Math.random() * 360), // 0-360 grados
-        gust: Math.round((3 + Math.random() * 20) * 10) / 10
+        speed: Math.round(2 + Math.random() * 8), // 2-10 m/s
+        deg: Math.round(Math.random() * 360)
       },
-      visibility: Math.round((5 + Math.random() * 15) * 1000), // 5-20 km en metros
-      clouds: Math.round(Math.random() * 100), // 0-100%
-      uv_index: isDay ? Math.round(Math.random() * 11) : 0, // 0-11
-      weather: {
-        main: this.getWeatherCondition(),
-        description: this.getWeatherDescription()
-      },
-      precipitation: {
-        last_hour: Math.random() > 0.8 ? Math.round(Math.random() * 5 * 10) / 10 : 0,
-        probability: Math.round(Math.random() * 100)
-      },
-      air_quality_factors: {
-        mixing_height: Math.round(500 + Math.random() * 2000), // metros
-        atmospheric_stability: this.getAtmosphericStability(),
-        inversion_strength: Math.round(Math.random() * 10), // 0-10 escala
-        ventilation_coefficient: Math.round((1000 + Math.random() * 9000) * 10) / 10
+      name: 'Ubicación Simulada',
+      dt: moment().unix(),
+      sys: {
+        country: 'ES'
       }
     };
+
   }
 
   /**
