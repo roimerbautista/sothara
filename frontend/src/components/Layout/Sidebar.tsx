@@ -82,11 +82,11 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
   };
 
   return (
-    <div className="flex flex-col w-64 bg-[#20232A] text-white shadow-lg">
-      <div className="flex items-center justify-center h-20 border-b border-[#282C34]">
+    <div className="flex flex-col w-58 bg-[#1c1c1e] text-white shadow-lg border-r border-gray-800">
+      <div className="flex items-center justify-center h-20 border-b border-gray-800">
         <div className="flex items-center space-x-2">
-          <Satellite className="h-8 w-8 text-blue-400" />
-          <h1 className="text-2xl font-bold">AeroSense</h1>
+          <Satellite className="h-8 w-8 text-blue-500" />
+          <h1 className="text-2xl font-bold tracking-tight">AeroSense</h1>
         </div>
       </div>
       <nav className="flex-1 p-4 space-y-2">
@@ -95,7 +95,7 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
             <Link
               key={item.name}
               to={item.path}
-              className={`flex items-center p-3 rounded-lg ${location.pathname === item.path ? 'bg-[#61DAFB] text-white' : 'text-gray-300 hover:bg-[#282C34] hover:text-white'} transition-colors duration-200`}
+              className={`flex items-center p-3 rounded-sm ${location.pathname === item.path ? 'bg-blue-500/20 text-blue-400 font-medium' : 'text-gray-400 hover:bg-[#2c2c2e] hover:text-white'} transition-colors duration-200`}
             >
               <span className="w-5 h-5 mr-3">
                 <item.icon />
@@ -107,10 +107,10 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
       </nav>
       
       {/* Logout Section */}
-      <div className="p-4 border-t border-[#282C34]">
+      <div className="p-4 border-t border-gray-800">
         <button
           onClick={handleLogout}
-          className="flex items-center w-full p-3 rounded-lg text-gray-300 hover:bg-[#282C34] hover:text-white transition-colors duration-200"
+          className="flex items-center w-full p-3 rounded-xl text-gray-400 hover:bg-[#2c2c2e] hover:text-white transition-colors duration-200"
         >
           <span className="w-5 h-5 mr-3">
             <LogOut />
@@ -119,7 +119,7 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
         </button>
       </div>
       
-      <div className="p-4 border-t border-[#282C34] text-sm text-gray-400">
+      <div className="p-4 border-t border-gray-800 text-sm text-gray-400">
         {config && config.apis && (
           <>
             <div className="flex items-center mb-2">
@@ -127,10 +127,9 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
               <span>Modo de Datos: {config.apis.summary.dataMode === 'all_real' ? 'Real' : config.apis.summary.dataMode === 'mixed' ? 'Mixto' : 'Simulado'}</span>
             </div>
             <p>TEMPO: {config.apis.tempo.available ? 'Conectado' : 'Simulado'} {config.apis.tempo.configured ? '' : '(No Configurado)'}</p>
-            <p>OpenAQ: {config.apis.openaq.available ? 'Conectado' : 'Simulado'} {config.apis.openaq.configured ? '' : '(No Configurado)'}</p>
-            <p>Weather: {config.apis.weather.available ? 'Conectado' : 'Simulado'} {config.apis.weather.configured ? '' : '(No Configurado)'}</p>
+            
             {config.apis.summary.dataMode !== 'all_real' && (
-              <p className="mt-2 text-xs text-yellow-300">Algunas APIs no están configuradas o disponibles.</p>
+              <p className="mt-2 text-xs text-blue-400">Algunas APIs no están configuradas o disponibles.</p>
             )}
           </>
         )}
@@ -141,7 +140,7 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
           </div>
         )}
       </div>
-      <div className="p-4 text-xs text-gray-500">
+      <div className="p-4 text-xs text-gray-600">
         <p>NASA Space Apps 2025</p>
         <p>AeroSense - Air Quality Forecasting</p>
       </div>
