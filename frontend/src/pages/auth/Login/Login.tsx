@@ -8,8 +8,9 @@ interface LoginProps {
   password?: string;
   setEmail: (email: string) => void;
   setPassword: (password: string) => void;
-  handleLogin: () => void;
+  handleLogin: () => Promise<void>;
   setCurrentView: (view: 'login' | 'register' | 'recover') => void;
+  isLoading?: boolean;
 }
 
 const Login: React.FC<LoginProps> = ({
@@ -19,6 +20,7 @@ const Login: React.FC<LoginProps> = ({
   setPassword,
   handleLogin,
   setCurrentView,
+  isLoading = false,
 }) => {
   return (
     <div className="w-full max-w-md p-8 space-y-6 bg-white rounded-xl shadow-lg z-10">
@@ -46,8 +48,8 @@ const Login: React.FC<LoginProps> = ({
         autoComplete="current-password"
       />
 
-      <Button onClick={handleLogin} className="w-full mb-4" variant="primary">
-        Iniciar Sesión
+      <Button onClick={handleLogin} className="w-full mb-4" variant="primary" disabled={isLoading}>
+        {isLoading ? 'Cargando...' : 'Iniciar Sesión'}
       </Button>
 
       <div className="text-center text-sm text-gray-600">
