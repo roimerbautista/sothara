@@ -14,3 +14,32 @@
 }
 
 
+@keyframes fly-animation {
+  0% {
+    transform: translate(-180%, 0) rotate(0deg) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    transform: translate(-50%, -10px) rotate(2deg) scale(0.9);
+    opacity: 1;
+  }
+  40% {
+    transform: translate(-50%, 0) rotate(0deg) scale(1.1);
+  }
+  60% {
+    transform: translate(-50%, 10px) rotate(-2deg) scale(1.05);
+  }
+  80% {
+    transform: translate(-50%, 0) rotate(0deg) scale(1.1);
+  }
+  100% {
+    transform: translate(-50%, 0) rotate(0deg) scale(1.1);
+    opacity: 1;
+  }
+}
+
+.astronaut-fly {
+  animation: fly-animation 6s ease-in-out forwards; /* 'forwards' para que mantenga el estado final */
+}
+
+
