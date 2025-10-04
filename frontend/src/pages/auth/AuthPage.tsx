@@ -7,6 +7,7 @@ import Recover from './Recover';
 import Toast from '../../components/Toast';
 import astronauta from '../../assets/astronauta.png';
 import astronautaFinal from '../../assets/astronuautaFinal.png';
+import astronautaqueseva from '../../assets/astronautaqueseva.png';
 
 // 1. IMPORTA TU IMAGEN DE FONDO AQUÍ
 const NASA_BG_IMAGE_URL = '/nasa-space-bg.jpg'; 
@@ -34,12 +35,12 @@ const AuthPage: React.FC = () => {
     // Inicia la animación de vuelo después de un breve retraso
     const flyTimer = setTimeout(() => {
       setIsFlying(true);
-    }, 500); // Retraso de 0.5 segundos antes de empezar a volar
+    }, 250); // Retraso de 0.25 segundos antes de empezar a volar
 
     // Transforma el astronauta después de un tiempo, coincidiendo con el final de la animación de vuelo
     const transformTimer = setTimeout(() => {
       setIsTransformed(true);
-    }, 7000); // Transforma después de 7 segundos (un poco después del final de la animación de vuelo de 6s)
+    }, 3500); // Transforma después de 3.5 segundos (un poco después del final de la animación de vuelo de 3s)
 
     return () => {
       clearTimeout(flyTimer);
@@ -135,7 +136,7 @@ const AuthPage: React.FC = () => {
         <img 
             src={astronauta}
             alt="Astronauta volando" 
-            className={`absolute z-20 w-1/3 md:w-1/4 lg:w-1/3 xl:w-1/4 transition-opacity duration-2000 ease-in-out ${isFlying && !isTransformed ? 'astronaut-fly' : ''} ${isTransformed ? 'opacity-0' : 'opacity-100'}`}
+            className={`absolute z-20 w-1/3 md:w-1/4 lg:w-1/3 xl:w-1/4 transition-opacity duration-2000 ease-in-out ${isFlying && !isTransformed ? 'astronaut-fly opacity-100' : 'opacity-0'}`}
             style={{ 
                  bottom: '30%', // Sube la imagen un poco más del borde inferior (ajusta este valor)
                 left: '40%', 
@@ -146,10 +147,19 @@ const AuthPage: React.FC = () => {
             src={astronautaFinal}
             alt="Astronauta final" 
             className={`absolute z-20 w-1/3 md:w-1/4 lg:w-1/3 xl:w-1/4 transition-opacity duration-2000 ease-in-out ${isTransformed ? 'opacity-100' : 'opacity-0'}`}
-            style={{ 
+            style={{
                  bottom: '30%', // Sube la imagen un poco más del borde inferior (ajusta este valor)
                 left: '40%', 
                 transform: 'translateX(-50%) scale(1.1)'
+            }}
+        />
+        <img 
+            src={astronautaqueseva}
+            alt="Astronauta que se va" 
+            className={`absolute z-10 w-1/3 md:w-1/4 lg:w-1/3 xl:w-1/4 transition-opacity duration-2000 ease-in-out ${isTransformed ? 'opacity-100 astronaut-fly-away' : 'opacity-0'}`}
+            style={{
+                 bottom: '30%', // Sube la imagen un poco más del borde inferior (ajusta este valor)
+                left: '40%', 
             }}
         />
         
