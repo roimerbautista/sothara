@@ -38,4 +38,22 @@ exports.register = async (req, res) => {
   }
 };
 
-module.exports = { login: exports.login, register: exports.register };
+exports.recoverPassword = async (req, res) => {
+  const { email } = req.body;
+
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: process.env.PASSWORD_RECOVERY_URL || 'http://localhost:5173/auth?view=update-password',
+    });
+
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
+
+    res.status(200).json({ message: 'Password recovery email sent successfully.' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+module.exports = { login: exports.login, register: exports.register, recoverPassword: exports.recoverPassword };

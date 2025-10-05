@@ -102,10 +102,9 @@ const AuthPage: React.FC = () => {
           />
         );
       case 'register':
-        return <Register setCurrentView={setCurrentView} />;
+        return <Register setCurrentView={setCurrentView} setMessage={setMessage} setToastType={setToastType} />;
       case 'recover':
-        return <Recover setCurrentView={setCurrentView} />;
-      default:
+        return <Recover setCurrentView={setCurrentView} setMessage={setMessage} setToastType={setToastType} />;      default:
         return null;
     }
   };
