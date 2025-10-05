@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Gauge, 
@@ -27,6 +27,9 @@ interface SidebarProps {
 const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const collapseTimeoutRef = useRef<number | null>(null);
+
   const navItems = [
     {
       name: 'Dashboard',
@@ -82,11 +85,23 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
   };
 
   return (
-    <div className="flex flex-col w-58 bg-[#1c1c1e] text-white shadow-lg border-r border-gray-800">
+    <div 
+      className={`flex flex-col ${isCollapsed ? 'w-20' : 'w-58'} bg-[#1c1c1e] text-white shadow-lg border-r border-gray-800 transition-all duration-300 ease-in-out`}
+      onMouseEnter={() => {
+        if (collapseTimeoutRef.current) {
+          clearTimeout(collapseTimeoutRef.current);
+          collapseTimeoutRef.current = null;
+        }
+        setIsCollapsed(false);
+      }}
+      onMouseLeave={() => {
+        setIsCollapsed(true);
+      }}
+    >
       <div className="flex items-center justify-center h-20 border-b border-gray-800">
-        <div className="flex items-center space-x-2">
+        <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'space-x-2'} transition-all duration-300 ease-in-out`}>
           <Satellite className="h-8 w-8 text-blue-500" />
-          <h1 className="text-2xl font-bold tracking-tight">AeroSense</h1>
+          {!isCollapsed && <h1 className="text-2xl font-bold tracking-tight">AeroSense</h1>}
         </div>
       </div>
       <nav className="flex-1 p-4 space-y-2">
@@ -95,12 +110,10 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
             <Link
               key={item.name}
               to={item.path}
-              className={`flex items-center p-3 rounded-sm ${location.pathname === item.path ? 'bg-blue-500/20 text-blue-400 font-medium' : 'text-gray-400 hover:bg-[#2c2c2e] hover:text-white'} transition-colors duration-200`}
+              className={`flex items-center h-10 p-3 rounded-sm ${location.pathname === item.path ? 'bg-blue-500/20 text-blue-400 font-medium' : 'text-gray-400 hover:bg-[#2c2c2e] hover:text-white'} transition-colors duration-200 ${isCollapsed ? 'justify-center' : ''}`}
             >
-              <span className="w-5 h-5 mr-3">
-                <item.icon />
-              </span>
-              <span className="text-lg">{item.name}</span>
+              <item.icon className={`h-5 w-5 ${!isCollapsed ? 'mr-3' : ''}`} />
+              {!isCollapsed && <span className="text-lg">{item.name}</span>}
             </Link>
           )
         ))}
@@ -110,39 +123,11 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
       <div className="p-4 border-t border-gray-800">
         <button
           onClick={handleLogout}
-          className="flex items-center w-full p-3 rounded-xl text-gray-400 hover:bg-[#2c2c2e] hover:text-white transition-colors duration-200"
+          className={`flex items-center h-10 w-full p-3 rounded-xl text-gray-400 hover:bg-[#2c2c2e] hover:text-white transition-colors duration-200 ${isCollapsed ? 'justify-center' : ''}`}
         >
-          <span className="w-5 h-5 mr-3">
-            <LogOut />
-          </span>
-          <span className="text-lg">Cerrar Sesión</span>
+            <LogOut className={`h-5 w-5 ${!isCollapsed ? 'mr-3' : ''}`} />
+            {!isCollapsed && <span className="text-lg">Cerrar Sesión</span>}
         </button>
-      </div>
-      
-      <div className="p-4 border-t border-gray-800 text-sm text-gray-400">
-        {config && config.apis && (
-          <>
-            <div className="flex items-center mb-2">
-              <span className={`w-3 h-3 rounded-full mr-2 ${config.apis.summary.dataMode === 'all_real' ? 'bg-green-500' : config.apis.summary.dataMode === 'mixed' ? 'bg-yellow-500' : 'bg-red-500'}`}></span>
-              <span>Modo de Datos: {config.apis.summary.dataMode === 'all_real' ? 'Real' : config.apis.summary.dataMode === 'mixed' ? 'Mixto' : 'Simulado'}</span>
-            </div>
-            <p>TEMPO: {config.apis.tempo.available ? 'Conectado' : 'Simulado'} {config.apis.tempo.configured ? '' : '(No Configurado)'}</p>
-            
-            {config.apis.summary.dataMode !== 'all_real' && (
-              <p className="mt-2 text-xs text-blue-400">Algunas APIs no están configuradas o disponibles.</p>
-            )}
-          </>
-        )}
-        {!config && (
-          <div className="flex items-center mb-2">
-            <span className="w-3 h-3 bg-gray-500 rounded-full mr-2"></span>
-            <span>Cargando estado de APIs...</span>
-          </div>
-        )}
-      </div>
-      <div className="p-4 text-xs text-gray-600">
-        <p>NASA Space Apps 2025</p>
-        <p>AeroSense - Air Quality Forecasting</p>
       </div>
     </div>
   );
