@@ -238,7 +238,7 @@ const AirQualityPage: React.FC = () => {
         <div className="text-center mb-4">
           <div className="flex items-center justify-center space-x-2 mb-2">
             <MapPin className="h-6 w-6 text-blue-400" />
-            <h2 className="text-2xl font-bold text-white">Santiago Centro</h2>
+            <h2 className="text-2xl font-bold text-white">Cajamarca</h2>
           </div>
           <p className="text-sm text-gray-400">Última actualización: {new Date().toLocaleString('es-CL')}</p>
         </div>
