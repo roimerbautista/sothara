@@ -32,7 +32,7 @@ const Input: React.FC<InputProps> = ({
       <div className="relative">
         <input
           type={inputType}
-          className={`w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-DEFAULT focus:ring-2 focus:ring-primary-DEFAULT/20 focus:bg-gray-100 transition-all duration-300 ${className}`}
+          className={`text-black w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-DEFAULT focus:ring-2 focus:ring-primary-DEFAULT/20 focus:bg-gray-100 transition-all duration-300 ${className}`}
           autoComplete={autoComplete}
           {...props}
         />

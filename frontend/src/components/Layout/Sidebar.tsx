@@ -72,6 +72,12 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
       icon: Heart,
       path: '/app/health-impact',
       roles: ['public_user', 'researcher', 'environmental_operator', 'admin'],
+    },
+    {
+      name: 'Perfil',
+      icon: UserCog,
+      path: '/app/profile',
+      roles: ['public_user', 'researcher', 'environmental_operator', 'data_analyst', 'admin'],
     }
   ];
 
