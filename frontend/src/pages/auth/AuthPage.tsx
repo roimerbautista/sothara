@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Rocket, Satellite, Zap, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Login from './Login';
 import Register from './Register';
 import Recover from './Recover';
 import Toast from '../../components/Toast';
+import astronauta from '../../assets/astronauta.png';
+import astronautaFinal from '../../assets/astronuautaFinal.png';
+import astronautaqueseva from '../../assets/astronautaqueseva.png';
 
 // 1. IMPORTA TU IMAGEN DE FONDO AQUÍ
 const NASA_BG_IMAGE_URL = '/nasa-space-bg.jpg'; 
 // 2. IMPORTA TU IMAGEN DEL ASTRONAUTA AQUÍ
-const ASTRONAUT_IMAGE_URL = '/astronauta.png'; // Asegúrate de que esta ruta sea correcta
+const ASTRONAUT_IMAGE_URL = astronauta; // Usando la imagen importada
 
 // Definición de tipos
 type AuthView = 'login' | 'register' | 'recover';
@@ -25,6 +28,25 @@ const AuthPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState(''); 
   const [toastType, setToastType] = useState<ToastType>('info'); 
+  const [isFlying, setIsFlying] = useState(false);
+  const [isTransformed, setIsTransformed] = useState(false);
+
+  useEffect(() => {
+    // Inicia la animación de vuelo después de un breve retraso
+    const flyTimer = setTimeout(() => {
+      setIsFlying(true);
+    }, 250); // Retraso de 0.25 segundos antes de empezar a volar
+
+    // Transforma el astronauta después de un tiempo, coincidiendo con el final de la animación de vuelo
+    const transformTimer = setTimeout(() => {
+      setIsTransformed(true);
+    }, 3500); // Transforma después de 3.5 segundos (un poco después del final de la animación de vuelo de 3s)
+
+    return () => {
+      clearTimeout(flyTimer);
+      clearTimeout(transformTimer);
+    };
+  }, []);
 
   // Constantes de Branding
   const APP_NAME = "AeroSense"; // Usando AeroSense como en tu imagen
@@ -112,14 +134,32 @@ const AuthPage: React.FC = () => {
 
         {/* 3. IMAGEN DEL ASTRONAUTA AÑADIDA AQUÍ */}
         <img 
-            // eslint-disable-next-line @typescript-eslint/no-require-imports
-            src="https://i.pinimg.com/originals/64/61/9e/64619eb565447b102a86d43a3ff90b7d.png"
-            alt="Astronauta en el espacio" 
-            className="absolute z-20 w-1/3 md:w-1/4 lg:w-1/3 xl:w-1/4 opacity-80" // Ajusta el tamaño aquí
+            src={astronauta}
+            alt="Astronauta volando" 
+            className={`absolute z-20 w-1/3 md:w-1/4 lg:w-1/3 xl:w-1/4 transition-opacity duration-2000 ease-in-out ${isFlying && !isTransformed ? 'astronaut-fly opacity-100' : 'opacity-0'}`}
             style={{ 
                  bottom: '30%', // Sube la imagen un poco más del borde inferior (ajusta este valor)
                 left: '40%', 
                 transform: 'translateX(-50%)'
+            }}
+        />
+        <img 
+            src={astronautaFinal}
+            alt="Astronauta final" 
+            className={`absolute z-20 w-1/3 md:w-1/4 lg:w-1/3 xl:w-1/4 transition-opacity duration-2000 ease-in-out ${isTransformed ? 'opacity-100' : 'opacity-0'}`}
+            style={{
+                 bottom: '30%', // Sube la imagen un poco más del borde inferior (ajusta este valor)
+                left: '40%', 
+                transform: 'translateX(-50%) scale(1.1)'
+            }}
+        />
+        <img 
+            src={astronautaqueseva}
+            alt="Astronauta que se va" 
+            className={`absolute z-10 w-1/3 md:w-1/4 lg:w-1/3 xl:w-1/4 transition-opacity duration-2000 ease-in-out ${isTransformed ? 'opacity-100 astronaut-fly-away' : 'opacity-0'}`}
+            style={{
+                 bottom: '30%', // Sube la imagen un poco más del borde inferior (ajusta este valor)
+                left: '40%', 
             }}
         />
         
