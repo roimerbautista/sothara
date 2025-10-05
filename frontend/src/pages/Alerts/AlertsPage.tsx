@@ -1,421 +1,508 @@
-import React, { useState } from 'react';
-import { AlertTriangle, Bell, CheckCircle, Clock, MapPin, Users, Settings, BellRing } from 'lucide-react';
+// --- VISTAS DEL WIZARD (Creación de Alerta) ---
 
+import React, { useState } from "react";
+import {
+  LocateFixed,
+  Shield,
+  Sun,
+  Heart,
+  AlertTriangle,
+  CalendarDays,
+  ArrowLeft,
+  Check,
+  Zap,
+  MapPin
+} from "lucide-react";
+
+// --- TIPOS ---
+
+interface AlertConfig {
+  location: string;
+  aqiLevel: string;
+  days: string[];
+}
+
+// --- CONSTANTES DE PASOS ---
+const STEP_LOCATION = 1;
+const STEP_AQI = 2;
+const STEP_DAYS = 3;
+
+const getStepClass = (currentStep: number, step: number) => {
+  if (currentStep > step) return "bg-green-500 text-white";
+  if (currentStep === step)
+    return "bg-blue-600 text-white ring-4 ring-blue-300/50";
+  return "bg-gray-600 text-gray-400";
+};
+
+const StepIndicator = ({
+  step,
+  currentStep,
+}: {
+  step: number;
+  currentStep: number;
+}) => (
+  <div
+    className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 ${getStepClass(
+      currentStep,
+      step
+    )}`}
+  >
+    {currentStep > step ? <Check className="h-5 w-5" /> : step}
+  </div>
+);
+
+export const AlertCreationWizard = ({
+  onAlertCreated,
+}: {
+  onAlertCreated: (alert: {
+    id: number;
+    type: string;
+    severity: string;
+    title: string;
+    message: string;
+    location: string;
+    timestamp: string;
+    isActive: boolean;
+    affectedPopulation: number | null;
+    recommendations: string[];
+    customConfig?: {
+      aqiLevel: string;
+      days: string[];
+    };
+  }) => void;
+}) => {
+  const [step, setStep] = useState(STEP_LOCATION);
+
+  
+  const [newAlertConfig, setNewAlertConfig] = useState<AlertConfig>({
+    location: "",
+    aqiLevel: "",
+    days: [],
+  });
+
+  const handleNext = () => {
+    if (step < STEP_DAYS) setStep(step + 1);
+};
+  const handleBack = () => {
+    if (step > STEP_LOCATION) setStep(step - 1);
+  };
+
+  const handleCreateAlert = () => {
+    const newId = Date.now(); // ID único
+    const newCustomAlert = {
+      id: newId,
+      type: "custom",
+      severity:
+        newAlertConfig.aqiLevel === "muy-insalubre"
+          ? "high"
+          : newAlertConfig.aqiLevel === "insalubre"
+          ? "high"
+          : "medium",
+      title: `Alerta Personalizada: ${newAlertConfig.location}`,
+      message: `Protegiendo contra niveles ${newAlertConfig.aqiLevel} o peores.`,
+      location: newAlertConfig.location,
+      timestamp: new Date().toISOString(),
+      isActive: true,
+      affectedPopulation: null,
+      recommendations: [],
+      customConfig: newAlertConfig,
+    };
+    onAlertCreated(newCustomAlert);
+    setStep(STEP_LOCATION);
+    setNewAlertConfig({ location: "", aqiLevel: "", days: [] });
+  };
+
+  // --- Render de los pasos ---
+  const renderStepContent = () => {
+    switch (step) {
+      case STEP_LOCATION:
+        return (
+          <>
+            <div className="flex flex-col items-center space-y-4">
+              <LocateFixed className="h-16 w-16 text-blue-400 p-3 bg-[#2c2c2e] rounded-full" />
+              <h3 className="text-xl font-bold text-white">
+                Paso 1: ¿Dónde estás?
+              </h3>
+              <p className="text-gray-400 text-center">
+                Dinos tu ubicación para monitorear el aire ahí.
+              </p>
+            </div>
+
+            <div className="mt-6">
+              <input
+                type="text"
+                placeholder="Escribe tu ciudad o código postal..."
+                value={newAlertConfig.location}
+                onChange={(e) =>
+                  setNewAlertConfig({
+                    ...newAlertConfig,
+                    location: e.target.value,
+                  })
+                }
+                className="w-full p-3 bg-[#2c2c2e] border border-gray-800 rounded-lg text-white placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500"
+              />
+            </div>
+
+            <div className="flex justify-end mt-8">
+              <button
+                onClick={handleNext}
+                disabled={!newAlertConfig.location}
+                className="px-6 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:bg-gray-600 disabled:text-gray-400 transition-colors flex items-center space-x-2"
+              >
+                <span>Continuar</span>
+                <ArrowLeft className="h-4 w-4 transform rotate-180" />
+              </button>
+            </div>
+          </>
+        );
+
+      case STEP_AQI:
+        { const aqiOptions = [
+          {
+            value: "moderado",
+            label: "Cuando el aire sea moderado",
+            description:
+              "Te avisamos cuando personas sensibles deban tener cuidado",
+            icon: <Sun className="h-5 w-5 text-yellow-400" />,
+          },
+          {
+            value: "insalubre",
+            label: "Cuando sea insalubre",
+            description:
+              "Perfecto para la mayoría de personas. Te protegemos cuando sea necesario.",
+            icon: <Heart className="h-5 w-5 text-orange-400" />,
+          },
+          {
+            value: "muy-insalubre",
+            label: "Cuando sea muy insalubre",
+            description: "Solo para situaciones realmente peligrosas",
+            icon: <AlertTriangle className="h-5 w-5 text-red-400" />,
+          },
+        ];
+
+        return (
+          <>
+            <div className="flex flex-col items-center space-y-4">
+              <Shield className="h-16 w-16 text-orange-400 p-3 bg-[#2c2c2e] rounded-full" />
+              <h3 className="text-xl font-bold text-white">
+                Paso 2: ¿Cuándo alertarte?
+              </h3>
+              <p className="text-gray-400 text-center">
+                Elige cuándo quieres que te avisemos.
+              </p>
+            </div>
+
+            <div className="mt-6 space-y-3">
+              {aqiOptions.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() =>
+                    setNewAlertConfig({
+                      ...newAlertConfig,
+                      aqiLevel: option.value,
+                    })
+                  }
+                  className={`w-full text-left p-4 rounded-xl transition-all duration-200 border-2 ${
+                    newAlertConfig.aqiLevel === option.value
+                      ? "bg-blue-600/30 border-blue-500 shadow-lg"
+                      : "bg-[#2c2c2e] border-gray-800 hover:border-blue-600"
+                  }`}
+                >
+                  <div className="flex items-center space-x-3">
+                    {option.icon}
+                    <div>
+                      <p className="font-semibold text-white">{option.label}</p>
+                      <p className="text-xs text-gray-400">
+                        {option.description}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex justify-between mt-8">
+              <button
+                onClick={handleBack}
+                className="px-6 py-2 border border-gray-800 text-gray-300 rounded-xl font-semibold hover:bg-[#2c2c2e] transition-colors flex items-center space-x-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Atrás</span>
+              </button>
+              <button
+                onClick={handleNext}
+                disabled={!newAlertConfig.aqiLevel}
+                className="px-6 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:bg-gray-600 disabled:text-gray-400 transition-colors flex items-center space-x-2"
+              >
+                <span>Continuar</span>
+                <ArrowLeft className="h-4 w-4 transform rotate-180" />
+              </button>
+            </div>
+          </>
+        ); }
+
+      case STEP_DAYS:
+        { const days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+        const toggleDay = (day: string) => {
+          setNewAlertConfig((prev) => ({
+            ...prev,
+            days: prev.days.includes(day)
+              ? prev.days.filter((d) => d !== day)
+              : [...prev.days, day].sort(
+                  (a, b) => days.indexOf(a) - days.indexOf(b)
+                ),
+          }));
+        };
+
+        const toggleAllDays = () => {
+          if (newAlertConfig.days.length === days.length) {
+            setNewAlertConfig((prev) => ({ ...prev, days: [] }));
+          } else {
+            setNewAlertConfig((prev) => ({ ...prev, days: days }));
+          }
+        };
+
+        const allDaysChecked = newAlertConfig.days.length === days.length;
+
+        return (
+          <>
+            <div className="flex flex-col items-center space-y-4">
+              <CalendarDays className="h-16 w-16 text-green-400 p-3 bg-[#2c2c2e] rounded-full" />
+              <h3 className="text-xl font-bold text-white">Paso 3: ¿Qué días?</h3>
+              <p className="text-gray-400 text-center">
+                Selecciona los días que quieres recibir alertas.
+              </p>
+            </div>
+
+            <div className="mt-6">
+              <div className="grid grid-cols-4 gap-3">
+                {days.map((day) => (
+                  <button
+                    key={day}
+                    onClick={() => toggleDay(day)}
+                    className={`py-3 rounded-xl font-medium transition-all ${
+                      newAlertConfig.days.includes(day)
+                        ? "bg-green-600 text-white shadow-lg"
+                        : "bg-[#2c2c2e] text-gray-300 hover:bg-gray-700"
+                    }`}
+                  >
+                    {day}
+                  </button>
+                ))}
+                <div className="col-span-4">
+                  <label className="flex items-center space-x-3 p-3 mt-2 bg-[#2c2c2e] rounded-xl cursor-pointer hover:bg-gray-700 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={allDaysChecked}
+                      onChange={toggleAllDays}
+                      className="form-checkbox h-5 w-5 text-green-500 rounded border-gray-800 bg-[#2c2c2e]"
+                    />
+                    <span className="text-white font-medium">
+                      Todos los días
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-between mt-8">
+              <button
+                onClick={handleBack}
+                className="px-6 py-2 border border-gray-600 text-gray-300 rounded-xl font-semibold hover:bg-gray-700 transition-colors flex items-center space-x-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Atrás</span>
+              </button>
+              <button
+                onClick={handleCreateAlert}
+                disabled={newAlertConfig.days.length === 0}
+                className="px-6 py-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-xl font-bold shadow-lg hover:from-blue-700 hover:to-cyan-600 disabled:from-gray-600 disabled:to-gray-500 transition-colors flex items-center space-x-2"
+              >
+                <Zap className="h-4 w-4" />
+                <span>¡Crear Alerta!</span>
+              </button>
+            </div>
+          </>
+        ); }
+
+      default:
+        return null;
+    }
+  };
+
+  // --- RENDER PRINCIPAL ---
+  return (
+    <div className="flex flex-col">
+      <div className="mb-6">
+        <div className="flex items-center justify-center space-x-4">
+          <StepIndicator step={1} currentStep={step} />
+          <div
+            className={`h-1 flex-1 transition-colors duration-300 ${
+              step > 1 ? "bg-green-500" : "bg-gray-600"
+            }`}
+          ></div>
+          <StepIndicator step={2} currentStep={step} />
+          <div
+            className={`h-1 flex-1 transition-colors duration-300 ${
+              step > 2 ? "bg-green-500" : "bg-gray-600"
+            }`}
+          ></div>
+          <StepIndicator step={3} currentStep={step} />
+        </div>
+      </div>
+
+      <div className="flex-1 flex flex-col justify-between">
+        {renderStepContent()}
+      </div>
+    </div>
+  );
+};
+
+// --- PÁGINA CONTENEDORA ---
 const AlertsPage: React.FC = () => {
-  const [alertFilter, setAlertFilter] = useState('all');
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-
-  const alerts = [
+  const [activeAlerts, setActiveAlerts] = useState([
     {
       id: 1,
-      type: 'health',
-      severity: 'high',
-      title: 'Calidad del aire insalubre',
-      message: 'AQI de 110 en zona Este. Grupos sensibles deben limitar actividades al aire libre.',
-      location: 'Zona Este',
-      timestamp: '2025-01-02T20:15:00Z',
-      isActive: true,
-      affectedPopulation: 12450,
-      recommendations: [
-        'Evitar ejercicio intenso al aire libre',
-        'Usar mascarillas N95 si es necesario salir',
-        'Mantener ventanas cerradas'
-      ]
+      location: "Los Angeles, CA",
+      enabled: true,
+      level: "insalubre",
+      days: ["Lun", "Mar", "Mié", "Jue", "Vie"],
+      status: "Protegiendo",
     },
-    {
-      id: 2,
-      type: 'weather',
-      severity: 'medium',
-      title: 'Condiciones meteorológicas adversas',
-      message: 'Inversión térmica detectada. Posible acumulación de contaminantes.',
-      location: 'Región Metropolitana',
-      timestamp: '2025-01-02T19:30:00Z',
-      isActive: true,
-      affectedPopulation: 25000,
-      recommendations: [
-        'Monitorear calidad del aire frecuentemente',
-        'Prepararse para posibles alertas de salud'
-      ]
-    },
-    {
-      id: 3,
-      type: 'data',
-      severity: 'low',
-      title: 'Actualización de datos TEMPO',
-      message: 'Nuevos datos satelitales disponibles con resolución mejorada.',
-      location: 'América del Norte',
-      timestamp: '2025-01-02T19:00:00Z',
-      isActive: false,
-      affectedPopulation: null,
-      recommendations: []
-    },
-    {
-      id: 4,
-      type: 'health',
-      severity: 'medium',
-      title: 'Incremento en PM2.5',
-      message: 'Se observa tendencia al alza en partículas finas en las últimas 4 horas.',
-      location: 'Centro',
-      timestamp: '2025-01-02T18:45:00Z',
-      isActive: true,
-      affectedPopulation: 8200,
-      recommendations: [
-        'Personas con asma deben tener inhalador disponible',
-        'Considerar posponer actividades al aire libre'
-      ]
-    },
-    {
-      id: 5,
-      type: 'system',
-      severity: 'low',
-      title: 'Mantenimiento programado',
-      message: 'Mantenimiento de estación de monitoreo Norte programado para mañana.',
-      location: 'Zona Norte',
-      timestamp: '2025-01-02T17:00:00Z',
-      isActive: false,
-      affectedPopulation: null,
-      recommendations: []
-    }
-  ];
+  ]);
+  const handleAlertCreated = (alert: {
+    id: number;
+    type: string;
+    severity: string;
+    title: string;
+    message: string;
+    location: string;
+    timestamp: string;
+    isActive: boolean;
+    affectedPopulation: number | null;
+    recommendations: string[];
+    customConfig?: { aqiLevel: string; days: string[] };
+  }) => {
+    // Agregar la alerta creada al apartado "Tus Alertas Activas"
+    const levelFromConfig = alert.customConfig?.aqiLevel;
+    const levelFallback = alert.severity === "high" ? "insalubre" : "moderado";
+    const daysFromConfig = alert.customConfig?.days;
+    const defaultDays = ["Lun", "Mar", "Mié", "Jue", "Vie"];
 
-  const alertTypes = [
-    { id: 'all', name: 'Todas', count: alerts.length },
-    { id: 'health', name: 'Salud', count: alerts.filter(a => a.type === 'health').length },
-    { id: 'weather', name: 'Meteorológicas', count: alerts.filter(a => a.type === 'weather').length },
-    { id: 'data', name: 'Datos', count: alerts.filter(a => a.type === 'data').length },
-    { id: 'system', name: 'Sistema', count: alerts.filter(a => a.type === 'system').length }
-  ];
-
-  const filteredAlerts = alertFilter === 'all' 
-    ? alerts 
-    : alerts.filter(alert => alert.type === alertFilter);
-
-  const getSeverityColor = (severity: string) => {
-    switch (severity) {
-      case 'high': return 'border-red-500 bg-red-50';
-      case 'medium': return 'border-orange-500 bg-orange-50';
-      case 'low': return 'border-blue-500 bg-blue-50';
-      default: return 'border-gray-500 bg-gray-50';
-    }
-  };
-
-  const getSeverityIcon = (severity: string) => {
-    switch (severity) {
-      case 'high': return <AlertTriangle className="h-5 w-5 text-red-600" />;
-      case 'medium': return <AlertTriangle className="h-5 w-5 text-orange-600" />;
-      case 'low': return <Bell className="h-5 w-5 text-blue-600" />;
-      default: return <Bell className="h-5 w-5 text-gray-600" />;
-    }
-  };
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'health': return <Users className="h-4 w-4" />;
-      case 'weather': return <MapPin className="h-4 w-4" />;
-      case 'data': return <CheckCircle className="h-4 w-4" />;
-      case 'system': return <Settings className="h-4 w-4" />;
-      default: return <Bell className="h-4 w-4" />;
-    }
-  };
-
-  const formatTimestamp = (timestamp: string) => {
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-
-    if (diffHours > 0) {
-      return `Hace ${diffHours} hora${diffHours > 1 ? 's' : ''}`;
-    } else {
-      return `Hace ${diffMinutes} minuto${diffMinutes > 1 ? 's' : ''}`;
-    }
+    setActiveAlerts((prev) => [
+      ...prev,
+      {
+        id: alert.id,
+        location: alert.location,
+        enabled: true,
+        level: levelFromConfig || levelFallback,
+        days: daysFromConfig && daysFromConfig.length > 0 ? daysFromConfig : defaultDays,
+        status: "Protegiendo",
+      },
+    ]);
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 space-y-4 bg-[#0c0c0e] min-h-screen">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-[var(--color--title)]">Centro de Alertas</h1>
-          <p className="text-gray-600">Notificaciones y alertas de calidad del aire en tiempo real</p>
-        </div>
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-2">
-            <BellRing className={`h-5 w-5 ${notificationsEnabled ? 'text-green-600' : 'text-gray-400'}`} />
-            <span className="text-sm text-gray-600">Notificaciones</span>
-            <button
-              onClick={() => setNotificationsEnabled(!notificationsEnabled)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                notificationsEnabled ? 'bg-green-600' : 'bg-gray-300'
-              }`}
-            >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  notificationsEnabled ? 'translate-x-6' : 'translate-x-1'
-                }`}
-              />
-            </button>
-          </div>
-          <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-            Configurar Alertas
-          </button>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-white tracking-tight">Alertas Personalizadas</h1>
+        <p className="text-xs text-gray-400 font-light">Te cuidamos enviando alertas cuando el aire no esté bueno</p>
       </div>
 
-      {/* Estadísticas de alertas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Alertas Activas</p>
-              <p className="text-3xl font-bold text-red-600">
-                {alerts.filter(a => a.isActive).length}
-              </p>
-            </div>
-            <AlertTriangle className="h-8 w-8 text-red-600" />
+      {/* Grid principal */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Crear Nueva Alerta */}
+        <div className="bg-[#1c1c1e] p-5 rounded-2xl shadow-lg backdrop-blur-lg border border-gray-800">
+          <div className="flex items-center space-x-2 mb-1">
+            <Zap className="h-5 w-5 text-yellow-400" />
+            <h3 className="text-sm font-semibold text-white">Crear Nueva Alerta</h3>
           </div>
+          <p className="text-xs text-gray-400 mb-4">Solo 3 pasos para protegerte</p>
+          <AlertCreationWizard onAlertCreated={handleAlertCreated} />
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Alertas de Salud</p>
-              <p className="text-3xl font-bold text-orange-600">
-                {alerts.filter(a => a.type === 'health' && a.isActive).length}
-              </p>
-            </div>
-            <Users className="h-8 w-8 text-orange-600" />
+        {/* Tus Alertas Activas */}
+        <div className="bg-[#1c1c1e] p-5 rounded-2xl shadow-lg backdrop-blur-lg border border-gray-800">
+          <div className="flex items-center space-x-2 mb-1">
+            <Shield className="h-5 w-5 text-blue-400" />
+            <h3 className="text-sm font-semibold text-white">Tus Alertas Activas</h3>
           </div>
-        </div>
+          <p className="text-xs text-gray-400 mb-4">Estamos cuidando estos lugares para ti</p>
 
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Población Afectada</p>
-              <p className="text-3xl font-bold text-blue-600">
-                {alerts.filter(a => a.isActive && a.affectedPopulation)
-                      .reduce((sum, a) => sum + (a.affectedPopulation || 0), 0)
-                      .toLocaleString()}
-              </p>
+          {activeAlerts.map((al) => (
+            <div key={al.id} className="p-4 bg-[#2c2c2e] rounded-xl border border-gray-800">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center space-x-2">
+                  <MapPin className="h-4 w-4 text-blue-400" />
+                  <span className="text-sm font-medium text-white">{al.location}</span>
+                </div>
+                <button
+                  onClick={() =>
+                    setActiveAlerts((prev) => prev.map((it) => (it.id === al.id ? { ...it, enabled: !it.enabled } : it)))
+                  }
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    al.enabled ? "bg-green-600" : "bg-gray-700"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      al.enabled ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="space-y-2 text-xs text-gray-400 mb-3">
+                <div className="flex items-center space-x-2">
+                  <Shield className="h-4 w-4 text-orange-400" />
+                  <span>Cuando sea {al.level}</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <CalendarDays className="h-4 w-4 text-purple-400" />
+                  <span>{al.days.join(", ")}</span>
+                </div>
+              </div>
+
+              <div className="bg-green-900/30 text-green-400 px-4 py-2 rounded-full text-xs font-medium inline-flex items-center space-x-2">
+                <Check className="h-4 w-4" />
+                <span>{al.status}</span>
+              </div>
             </div>
-            <MapPin className="h-8 w-8 text-blue-600" />
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Última Alerta</p>
-              <p className="text-lg font-bold text-gray-900">
-                {formatTimestamp(alerts[0].timestamp)}
-              </p>
-            </div>
-            <Clock className="h-8 w-8 text-gray-600" />
-          </div>
-        </div>
-      </div>
-
-      {/* Filtros de alertas */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">Filtrar Alertas</h3>
-        <div className="flex flex-wrap gap-2">
-          {alertTypes.map((type) => (
-            <button
-              key={type.id}
-              onClick={() => setAlertFilter(type.id)}
-              className={`flex items-center space-x-2 px-4 py-2 rounded-lg border transition-all ${
-                alertFilter === type.id
-                  ? 'border-blue-500 bg-blue-50 text-blue-700'
-                  : 'border-gray-200 hover:border-gray-300 text-gray-700'
-              }`}
-            >
-              {getTypeIcon(type.id)}
-              <span>{type.name}</span>
-              <span className="bg-gray-200 text-gray-700 px-2 py-1 rounded-full text-xs">
-                {type.count}
-              </span>
-            </button>
           ))}
         </div>
       </div>
 
-      {/* Lista de alertas */}
-      <div className="space-y-4">
-        {filteredAlerts.map((alert) => (
-          <div
-            key={alert.id}
-            className={`bg-white p-6 rounded-lg shadow-md border-l-4 ${getSeverityColor(alert.severity)}`}
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex items-start space-x-3">
-                {getSeverityIcon(alert.severity)}
-                <div className="flex-1">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <h4 className="text-lg font-semibold text-gray-900">{alert.title}</h4>
-                    {alert.isActive && (
-                      <span className="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full">
-                        Activa
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-gray-700 mb-3">{alert.message}</p>
-                  
-                  <div className="flex items-center space-x-4 text-sm text-gray-600 mb-3">
-                    <div className="flex items-center space-x-1">
-                      <MapPin className="h-4 w-4" />
-                      <span>{alert.location}</span>
-                    </div>
-                    <div className="flex items-center space-x-1">
-                      <Clock className="h-4 w-4" />
-                      <span>{formatTimestamp(alert.timestamp)}</span>
-                    </div>
-                    {alert.affectedPopulation && (
-                      <div className="flex items-center space-x-1">
-                        <Users className="h-4 w-4" />
-                        <span>{alert.affectedPopulation.toLocaleString()} personas</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {alert.recommendations.length > 0 && (
-                    <div className="mt-3">
-                      <h5 className="font-medium text-gray-900 mb-2">Recomendaciones:</h5>
-                      <ul className="space-y-1">
-                        {alert.recommendations.map((rec, index) => (
-                          <li key={index} className="flex items-start space-x-2 text-sm text-gray-700">
-                            <span className="text-blue-500 mt-1">•</span>
-                            <span>{rec}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-              
-              <div className="flex flex-col items-end space-y-2">
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  alert.severity === 'high' ? 'bg-red-100 text-red-700' :
-                  alert.severity === 'medium' ? 'bg-orange-100 text-orange-700' :
-                  'bg-blue-100 text-blue-700'
-                }`}>
-                  {alert.severity === 'high' ? 'Alta' : 
-                   alert.severity === 'medium' ? 'Media' : 'Baja'}
-                </span>
-                
-                {alert.isActive && (
-                  <button className="text-sm text-blue-600 hover:text-blue-800">
-                    Marcar como leída
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Configuración de notificaciones */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">Configuración de Notificaciones</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <h4 className="font-medium text-gray-900">Tipos de Alertas</h4>
-            
-            <div className="space-y-3">
-              <label className="flex items-center space-x-3">
-                <input type="checkbox" defaultChecked className="rounded" />
-                <span className="text-sm text-gray-700">Alertas de salud críticas</span>
-              </label>
-              
-              <label className="flex items-center space-x-3">
-                <input type="checkbox" defaultChecked className="rounded" />
-                <span className="text-sm text-gray-700">Cambios significativos en AQI</span>
-              </label>
-              
-              <label className="flex items-center space-x-3">
-                <input type="checkbox" defaultChecked className="rounded" />
-                <span className="text-sm text-gray-700">Condiciones meteorológicas adversas</span>
-              </label>
-              
-              <label className="flex items-center space-x-3">
-                <input type="checkbox" className="rounded" />
-                <span className="text-sm text-gray-700">Actualizaciones de datos</span>
-              </label>
-              
-              <label className="flex items-center space-x-3">
-                <input type="checkbox" className="rounded" />
-                <span className="text-sm text-gray-700">Mantenimiento del sistema</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <h4 className="font-medium text-gray-900">Métodos de Notificación</h4>
-            
-            <div className="space-y-3">
-              <label className="flex items-center space-x-3">
-                <input type="checkbox" defaultChecked className="rounded" />
-                <span className="text-sm text-gray-700">Notificaciones web</span>
-              </label>
-              
-              <label className="flex items-center space-x-3">
-                <input type="checkbox" className="rounded" />
-                <span className="text-sm text-gray-700">Notificaciones por email</span>
-              </label>
-              
-              <label className="flex items-center space-x-3">
-                <input type="checkbox" className="rounded" />
-                <span className="text-sm text-gray-700">SMS para alertas críticas</span>
-              </label>
-            </div>
-
-            <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Ubicaciones de interés
-              </label>
-              <select className="w-full p-2 border border-gray-300 rounded-lg">
-                <option>Ubicación actual</option>
-                <option>Centro</option>
-                <option>Norte</option>
-                <option>Sur</option>
-                <option>Este</option>
-              </select>
-            </div>
-          </div>
+      {/* ¿Cómo te protegemos? */}
+      <div className="bg-[#1c1c1e] p-5 rounded-2xl shadow-lg backdrop-blur-lg border border-gray-800">
+        <div className="flex items-center space-x-2 mb-4">
+          <Sun className="h-5 w-5 text-yellow-400" />
+          <h3 className="text-sm font-semibold text-white">¿Cómo te protegemos?</h3>
         </div>
 
-        <div className="mt-6 flex justify-end space-x-3">
-          <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
-            Cancelar
-          </button>
-          <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-            Guardar Configuración
-          </button>
-        </div>
-      </div>
-
-      {/* Información de emergencia */}
-      <div className="bg-red-50 border border-red-200 p-6 rounded-lg">
-        <div className="flex items-center mb-3">
-          <AlertTriangle className="h-5 w-5 text-red-600 mr-2" />
-          <h3 className="text-lg font-semibold text-red-800">Contactos de Emergencia</h3>
-        </div>
+        {/* Diseño horizontal en 3 columnas (stack en mobile) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <h4 className="font-medium text-red-800 mb-2">Emergencias Médicas</h4>
-            <p className="text-sm text-red-700">911 - Emergencias</p>
-            <p className="text-sm text-red-700">(555) 123-4567 - Salud Ambiental</p>
+          <div className="flex items-start space-x-3 p-4 bg-[#2c2c2e] rounded-xl border border-gray-800">
+            <Heart className="h-5 w-5 text-green-400 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-white">Cuidado constante</p>
+              <p className="text-xs text-gray-400">Monitoreamos el aire 24/7</p>
+            </div>
           </div>
-          <div>
-            <h4 className="font-medium text-red-800 mb-2">Autoridades Ambientales</h4>
-            <p className="text-sm text-red-700">(555) 987-6543 - EPA Local</p>
-            <p className="text-sm text-red-700">(555) 456-7890 - Calidad del Aire</p>
+          <div className="flex items-start space-x-3 p-4 bg-[#2c2c2e] rounded-xl border border-gray-800">
+            <AlertTriangle className="h-5 w-5 text-orange-400 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-white">Alertas oportunas</p>
+              <p className="text-xs text-gray-400">Te avisamos antes de que empeore</p>
+            </div>
           </div>
-          <div>
-            <h4 className="font-medium text-red-800 mb-2">Centro de Información</h4>
-            <p className="text-sm text-red-700">(555) 111-2222 - Info General</p>
-            <p className="text-sm text-red-700">info@aerosense.app</p>
+          <div className="flex items-start space-x-3 p-4 bg-[#2c2c2e] rounded-xl border border-gray-800">
+            <Shield className="h-5 w-5 text-purple-400 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-white">Consejos útiles</p>
+              <p className="text-xs text-gray-400">Te decimos qué hacer para protegerte</p>
+            </div>
           </div>
         </div>
       </div>
