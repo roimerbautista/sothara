@@ -8,6 +8,9 @@ const DashboardPage: React.FC = () => {
   const [weatherData, setWeatherData] = useState<any>(null);
   const [loadingWeather, setLoadingWeather] = useState<boolean>(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [integratedData, setIntegratedData] = useState<any>(null); // Nuevo estado para datos integrados
+  const [loadingIntegratedData, setLoadingIntegratedData] = useState<boolean>(false); // Nuevo estado de carga
+  const [integratedDataError, setIntegratedDataError] = useState<string | null>(null); // Nuevo estado de error
   const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(() => {
     const savedLocation = localStorage.getItem('userLocation');
     return savedLocation ? JSON.parse(savedLocation) : null;
@@ -63,23 +66,102 @@ const DashboardPage: React.FC = () => {
     }
   };
 
+  const fetchIntegratedData = async () => {
+    if (!userLocation) return;
+    setLoadingIntegratedData(true);
+    try {
+      const response = await fetch(`/api/tempo/integrated?lat=${userLocation.lat}&lon=${userLocation.lon}`);
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      const data = await response.json();
+      console.log("Datos integrados crudos de la API:", data); // Log de datos crudos
+      setIntegratedData(data);
+    } catch (error: any) {
+      setIntegratedDataError(error.message);
+    } finally {
+      setLoadingIntegratedData(false);
+    }
+  };
+
   useEffect(() => {
-    if (userLocation) fetchWeatherData();
-    else getUserLocation();
+    if (userLocation) {
+      fetchWeatherData();
+      fetchIntegratedData(); // Llamar a la nueva función de obtención de datos integrados
+    } else {
+      getUserLocation();
+    }
   }, [userLocation]);
 
-  // Datos simulados para las visualizaciones
-  const airQualityData = [
-    { time: '00:00', pm25: 25, no2: 20, o3: 35 },
-    { time: '04:00', pm25: 22, no2: 18, o3: 32 },
-    { time: '08:00', pm25: 35, no2: 28, o3: 45 },
-    { time: '12:00', pm25: 42, no2: 35, o3: 52 },
-    { time: '16:00', pm25: 38, no2: 30, o3: 48 },
-    { time: '20:00', pm25: 28, no2: 22, o3: 38 },
-  ];
+  // Procesar datos para el gráfico de tendencias y estaciones
+  const processAirQualityData = (data: any) => {
+    if (!data?.data?.satellite?.data?.length && !data?.data?.ground?.data?.length) return [];
+    
+    // Combinar datos de satélite y tierra
+    const allData = [
+      ...(data?.data?.satellite?.data || []),
+      ...(data?.data?.ground?.data || [])
+    ];
+
+    // Ordenar por fecha
+    allData.sort((a: any, b: any) => {
+      const dateA = new Date(a.date || a.lastUpdated).getTime();
+      const dateB = new Date(b.date || b.lastUpdated).getTime();
+      return dateA - dateB;
+    });
+
+    // Transformar datos para el gráfico
+    const processedData = allData.map((item: any) => {
+      console.log("Item procesado para el gráfico:", item); // Log del item
+      const dateString = item.timestamp;
+      let formattedTime = 'N/A';
+      if (dateString) {
+        const date = new Date(dateString);
+        if (!isNaN(date.getTime())) {
+          formattedTime = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        }
+      }
+
+      return {
+        time: formattedTime,
+        pm25: item.measurements?.pm25?.value || 0,
+        no2: item.measurements?.no2?.value || item.measurements?.NO2?.value || 0,
+        o3: item.measurements?.o3?.value || item.measurements?.O3?.value || 0
+      };
+    });
+    console.log("Datos de calidad del aire procesados para el gráfico:", processedData); // Log de datos procesados
+    return processedData;
+  };
+
+  const processStationData = (data: any) => {
+    if (!data?.data?.ground?.data) return [];
+    
+    const processedStationData = data.data.ground.data.map((station: any) => ({
+      location: station.location || 'Estación sin nombre',
+      aqi: station.aqi || calculateAQI(station.measurements),
+      measurements: station.measurements || {}
+    }));
+    console.log("Datos de estaciones procesados:", processedStationData); // Log de datos procesados
+    return processedStationData;
+  };
+
+  const calculateAQI = (measurements: any) => {
+    if (!measurements) return 'N/A';
+    // Cálculo simple basado en PM2.5 si está disponible
+    const pm25 = measurements.pm25?.value;
+    if (pm25) {
+      if (pm25 <= 12) return Math.round((pm25 / 12) * 50);
+      if (pm25 <= 35.4) return Math.round(((pm25 - 12) / (35.4 - 12)) * 50 + 50);
+      if (pm25 <= 55.4) return Math.round(((pm25 - 35.4) / (55.4 - 35.4)) * 50 + 100);
+      return 150;
+    }
+    return 'N/A';
+  };
+
+  // Datos procesados para las visualizaciones
+  const airQualityData = processAirQualityData(integratedData);
+  const groundData = processStationData(integratedData);
 
   const forecastData = [
-    { day: 'Hoy', aqi: 85, condition: 'Moderado' },
+    { day: 'Hoy', aqi: integratedData?.summary?.overall_air_quality_value || 85, condition: integratedData?.summary?.overall_air_quality || 'Moderado' },
     { day: 'Mañana', aqi: 72, condition: 'Bueno' },
     { day: 'Miércoles', aqi: 95, condition: 'Insalubre para grupos sensibles' },
     { day: 'Jueves', aqi: 68, condition: 'Bueno' },
@@ -176,23 +258,23 @@ const DashboardPage: React.FC = () => {
                 </div>
               </div>
               <div className="flex flex-col items-center mb-4">
-                <p className="text-4xl font-bold text-orange-400">85</p>
-                <p className="text-sm text-orange-400 font-medium mt-1">Moderado</p>
+                <p className="text-4xl font-bold text-orange-400">{integratedData?.summary?.overall_air_quality_value || 'N/A'}</p>
+                <p className="text-sm text-orange-400 font-medium mt-1">{integratedData?.summary?.overall_air_quality || 'Cargando...'}</p>
               </div>
               
               {/* Subtítulos para los componentes */}
               <div className="mt-4 pt-3 border-t border-gray-800">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-gray-400">PM2.5:</span>
-                  <span className="text-sm font-medium text-red-400">42 μg/m³</span>
+                  <span className="text-sm font-medium text-red-400">{integratedData?.data?.ground?.data?.[0]?.measurements?.pm25?.value || 'N/A'} μg/m³</span>
                 </div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-gray-400">NO2:</span>
-                  <span className="text-sm font-medium text-yellow-400">35 μg/m³</span>
+                  <span className="text-sm font-medium text-yellow-400">{integratedData?.data?.satellite?.data?.[0]?.measurements?.NO2?.value || 'N/A'} μg/m³</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-400">O3:</span>
-                  <span className="text-sm font-medium text-blue-400">52 μg/m³</span>
+                  <span className="text-sm font-medium text-blue-400">{integratedData?.data?.satellite?.data?.[0]?.measurements?.O3?.value || 'N/A'} μg/m³</span>
                 </div>
               </div>
             </div>
@@ -274,81 +356,60 @@ const DashboardPage: React.FC = () => {
       {/* Gráfico de tendencias - Estilo iOS */}
       <div className="bg-[#1c1c1e] p-5 rounded-2xl shadow-lg backdrop-blur-lg border border-gray-800">
         <h3 className="text-sm font-semibold mb-4 text-gray-300">Tendencias de Calidad del Aire</h3>
-        <ResponsiveContainer width="100%" height={200}>
-          <AreaChart data={airQualityData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#2c2c2e" />
-            <XAxis dataKey="time" tick={{ fontSize: 10, fill: '#8e8e93' }} />
-            <YAxis tick={{ fontSize: 10, fill: '#8e8e93' }} />
-            <Tooltip 
-              contentStyle={{ 
-                backgroundColor: '#2c2c2e', 
-                borderColor: '#3a3a3c', 
-                borderRadius: '12px',
-                color: '#ffffff',
-                fontSize: '12px'
-              }} 
-              labelStyle={{ color: '#ffffff' }}
-            />
-            <Area type="monotone" dataKey="pm25" stackId="1" stroke="#ff453a" fill="#ff453a40" name="PM2.5" />
-            <Area type="monotone" dataKey="no2" stackId="1" stroke="#ffd60a" fill="#ffd60a40" name="NO2" />
-            <Area type="monotone" dataKey="o3" stackId="1" stroke="#0a84ff" fill="#0a84ff40" name="O3" />
-          </AreaChart>
-        </ResponsiveContainer>
+        {airQualityData.length > 0 ? (
+          <ResponsiveContainer width="100%" height={200}>
+            <AreaChart data={airQualityData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#2c2c2e" />
+              <XAxis 
+                dataKey="time" 
+                tick={{ fontSize: 10, fill: '#8e8e93' }}
+                interval="preserveStartEnd"
+              />
+              <YAxis 
+                tick={{ fontSize: 10, fill: '#8e8e93' }}
+                domain={[0, 'auto']}
+              />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: '#2c2c2e', 
+                  borderColor: '#3a3a3c', 
+                  borderRadius: '12px',
+                  color: '#ffffff',
+                  fontSize: '12px'
+                }} 
+                labelStyle={{ color: '#ffffff' }}
+              />
+              <Area type="monotone" dataKey="pm25" stackId="1" stroke="#ff453a" fill="#ff453a40" name="PM2.5" />
+              <Area type="monotone" dataKey="no2" stackId="1" stroke="#ffd60a" fill="#ffd60a40" name="NO2" />
+              <Area type="monotone" dataKey="o3" stackId="1" stroke="#0a84ff" fill="#0a84ff40" name="O3" />
+            </AreaChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="flex items-center justify-center h-[200px] text-gray-500">
+            No hay datos disponibles para mostrar
+          </div>
+        )}
       </div>
 
       {/* Mapa de estaciones - Estilo iOS */}
       <div className="bg-[#1c1c1e] p-5 rounded-2xl shadow-lg backdrop-blur-lg border border-gray-800">
         <h3 className="text-sm font-semibold mb-4 text-gray-300">Estaciones de Monitoreo</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="p-3 bg-[#2c2c2e] rounded-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <MapPin className="h-3 w-3 text-gray-400" />
-                <span className="text-xs font-medium text-white">Centro</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-orange-900/30 text-orange-400">
-                95
-              </span>
-            </div>
-            <p className="text-xs text-gray-400">PM2.5: 45 μg/m³</p>
+        {groundData.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {groundData.map((station: any, index: number) => (
+              <StationCard 
+                key={index}
+                name={station.location}
+                aqi={station.aqi}
+                pm25={station.measurements?.pm25?.value || 'N/A'}
+              />
+            ))}
           </div>
-          <div className="p-3 bg-[#2c2c2e] rounded-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <MapPin className="h-3 w-3 text-gray-400" />
-                <span className="text-xs font-medium text-white">Norte</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-900/30 text-yellow-400">
-                72
-              </span>
-            </div>
-            <p className="text-xs text-gray-400">PM2.5: 28 μg/m³</p>
+        ) : (
+          <div className="flex items-center justify-center h-[100px] text-gray-500">
+            No hay estaciones de monitoreo disponibles
           </div>
-          <div className="p-3 bg-[#2c2c2e] rounded-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <MapPin className="h-3 w-3 text-gray-400" />
-                <span className="text-xs font-medium text-white">Sur</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-900/30 text-green-400">
-                58
-              </span>
-            </div>
-            <p className="text-xs text-gray-400">PM2.5: 22 μg/m³</p>
-          </div>
-          <div className="p-3 bg-[#2c2c2e] rounded-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <MapPin className="h-3 w-3 text-gray-400" />
-                <span className="text-xs font-medium text-white">Este</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-900/30 text-red-400">
-                110
-              </span>
-            </div>
-            <p className="text-xs text-gray-400">PM2.5: 52 μg/m³</p>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
