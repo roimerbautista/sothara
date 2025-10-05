@@ -25,7 +25,7 @@ type TempoEvent = {
   metrics: TempoMetric[];
   stats: TempoStat[];
 };
-const incendiosL = '/incendios.jpg'; 
+const incendiosL = '/tempo/incendios.svg'; 
 // 2. IMPORTA TU IMAGEN DEL ASTRONAUTA AQUÍ
 
 /** ===========================
@@ -38,12 +38,12 @@ const CATEGORY_IMAGE: Record<Category, { url: string; alt: string; credit: strin
     credit: "Unsplash",
   },
   smog: {
-    url: "https://images.unsplash.com/photo-1474302779673-25e83dca64ba?q=80&w=1600&auto=format&fit=crop",
+    url: "/tempo/smog.svg",
     alt: "Skyline urbano con capa de smog visible en el horizonte.",
     credit: "Unsplash",
   },
   tormenta: {
-    url: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop",
+    url: "/tempo/tormenta.svg",
     alt: "Tormenta de polvo con nubes de polvo arrastrándose por el paisaje.",
     credit: "Unsplash",
   },
@@ -63,9 +63,9 @@ const tempoEvents: TempoEvent[] = [
     alert: "AQI subió de 45 a 285 en 24 horas",
     beforeImgUrl: incendiosL,
     beforeAlt: "Bosque californiano verde y saludable antes del incendio.",
-    duringImgUrl: "https://images.unsplash.com/photo-1547683905-f686c993aae5?q=80&w=1600&auto=format&fit=crop",
+    duringImgUrl: "/tempo/incendio-activo.svg",
     duringAlt: "Incendio activo con columnas de humo elevándose sobre el paisaje.",
-    afterImgUrl: "https://images.unsplash.com/photo-1514471247651-0b6a4f0c5c60?q=80&w=1600&auto=format&fit=crop",
+    afterImgUrl: "/tempo/post-incendio.svg",
     afterAlt: "Paisaje después del incendio con áreas quemadas y regeneración inicial.",
     summary:
       "Los incendios forestales liberaron partículas finas (PM2.5) que degradaron rápidamente la calidad del aire. El penacho de humo se extendió por cientos de kilómetros, elevando el riesgo para poblaciones sensibles.",
@@ -86,11 +86,11 @@ const tempoEvents: TempoEvent[] = [
     date: "8 de Septiembre, 2023",
     location: "Los Ángeles, California",
     alert: "Niveles de ozono excedieron estándares",
-    beforeImgUrl: "https://images.unsplash.com/photo-1474302779673-25e83dca64ba?q=80&w=1600&auto=format&fit=crop",
+    beforeImgUrl: "/tempo/smog.svg",
     beforeAlt: "Skyline de Los Ángeles con cielo despejado y aire limpio antes del episodio de smog.",
-    duringImgUrl: "https://images.unsplash.com/photo-1474302779673-25e83dca64ba?q=80&w=1600&auto=format&fit=crop",
+    duringImgUrl: "/tempo/smog-durante.svg",
     duringAlt: "Skyline de Los Ángeles con densa capa de smog reduciendo la visibilidad.",
-    afterImgUrl: "https://images.unsplash.com/photo-1521336575822-6da63fb45455?q=80&w=1600&auto=format&fit=crop",
+    afterImgUrl: "/tempo/smog-despues.svg",
     afterAlt: "Cielo más claro y aire limpio sobre Los Ángeles después del episodio de smog.",
     summary:
       "Condiciones meteorológicas y emisiones locales elevaron el ozono troposférico, reduciendo la visibilidad y afectando la salud respiratoria. Se recomendó limitar actividades al aire libre.",
@@ -111,11 +111,11 @@ const tempoEvents: TempoEvent[] = [
     date: "Octubre, 2021 (referencial)",
     location: "Valle Central, California",
     alert: "Reducción de visibilidad y aumento de PM10",
-    beforeImgUrl: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=1600&auto=format&fit=crop",
+    beforeImgUrl: "/tempo/valle-central-antes.svg",
     beforeAlt: "Valle Central con cielo claro y campos verdes antes de la tormenta de polvo.",
-    duringImgUrl: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop",
+    duringImgUrl: "/tempo/valle-central-durante.svg",
     duringAlt: "Tormenta de polvo con nubes de polvo arrastrándose sobre el Valle Central.",
-    afterImgUrl: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=1600&auto=format&fit=crop",
+    afterImgUrl: "/tempo/valle-central-antes.svg",
     afterAlt: "Valle Central con cielo más despejado tras asentarse el polvo.",
     summary:
       "Vientos fuertes elevaron polvo de suelos secos y zonas agrícolas, elevando PM10 y afectando el tránsito. El polvo disminuyó tras el cambio de condiciones.",
@@ -255,7 +255,7 @@ export default function TempoDataPage() {
           <Card title="🛰️ Satélite TEMPO" subtitle="Órbita geoestacionaria a 35,786 km">
             <SafeImg
               key="orbita"
-              src="/tempo/orbita-placeholder.jpg" // opcional: local
+              src="/tempo/orbita-placeholder.svg" // opcional: local
               alt="Visualización de la órbita del satélite TEMPO."
               aspect="aspect-[16/9]"
             />
