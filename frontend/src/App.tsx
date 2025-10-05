@@ -15,6 +15,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<AuthPage />} />
+        <Route path="/auth" element={<AuthPage />} />
         {/* Rutas principales de AeroSense */}
         <Route path="/app" element={<Layout />}>
           <Route index element={<DashboardPage />} />

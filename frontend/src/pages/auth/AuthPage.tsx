@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Rocket, Satellite, Zap, User } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Login from './Login';
 import Register from './Register';
 import Recover from './Recover';
+import UpdatePassword from './UpdatePassword';
 import Toast from '../../components/Toast';
 import astronauta from '../../assets/astronauta.png';
 import astronautaFinal from '../../assets/astronuautaFinal.png';
@@ -15,12 +16,13 @@ const NASA_BG_IMAGE_URL = '/nasa-space-bg.jpg';
 const ASTRONAUT_IMAGE_URL = astronauta; // Usando la imagen importada
 
 // Definición de tipos
-type AuthView = 'login' | 'register' | 'recover';
+type AuthView = 'login' | 'register' | 'recover' | 'update-password';
 type ToastType = 'success' | 'error' | 'info' | 'warning';
 
 
 const AuthPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   
   // VARIABLES DE ESTADO: MANTENIDAS EXACTAMENTE IGUAL
   const [currentView, setCurrentView] = useState<AuthView>('login');
@@ -32,6 +34,12 @@ const AuthPage: React.FC = () => {
   const [isTransformed, setIsTransformed] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const viewParam = params.get('view');
+    if (viewParam && (viewParam === 'login' || viewParam === 'register' || viewParam === 'recover' || viewParam === 'update-password')) {
+      setCurrentView(viewParam);
+    }
+
     // Inicia la animación de vuelo después de un breve retraso
     const flyTimer = setTimeout(() => {
       setIsFlying(true);
@@ -46,7 +54,7 @@ const AuthPage: React.FC = () => {
       clearTimeout(flyTimer);
       clearTimeout(transformTimer);
     };
-  }, []);
+  }, [location.search]);
 
   // Constantes de Branding
   const APP_NAME = "AeroSense"; // Usando AeroSense como en tu imagen
@@ -102,9 +110,11 @@ const AuthPage: React.FC = () => {
           />
         );
       case 'register':
-        return <Register setCurrentView={setCurrentView} />;
+        return <Register setCurrentView={setCurrentView} setMessage={setMessage} setToastType={setToastType} />;
       case 'recover':
-        return <Recover setCurrentView={setCurrentView} />;
+        return <Recover setCurrentView={setCurrentView} setMessage={setMessage} setToastType={setToastType} />;
+      case 'update-password':
+        return <UpdatePassword setCurrentView={setCurrentView} setMessage={setMessage} setToastType={setToastType} />;
       default:
         return null;
     }
