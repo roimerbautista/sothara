@@ -25,25 +25,27 @@ type TempoEvent = {
   metrics: TempoMetric[];
   stats: TempoStat[];
 };
+const incendiosL = '/incendios.jpg'; 
+// 2. IMPORTA TU IMAGEN DEL ASTRONAUTA AQUÍ
 
 /** ===========================
  *  Imagen por categoría (cover)
  *  =========================== */
 const CATEGORY_IMAGE: Record<Category, { url: string; alt: string; credit: string }> = {
   incendios: {
-    url: "https://modis.gsfc.nasa.gov/gallery/images/image08272023_250m.jpg",
-    alt: "Humo de incendios en el norte de California visto por MODIS (Terra).",
-    credit: "NASA/MODIS",
+    url: incendiosL,
+    alt: "Incendio forestal con columnas de humo elevándose sobre el paisaje.",
+    credit: "Unsplash",
   },
   smog: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/c/c4/Img0253Los_Angeles_Smog.JPG",
-    alt: "Skyline de Los Ángeles con smog visible desde la I-10.",
-    credit: "Hydrogen Iodide (CC BY-SA 3.0) / Wikimedia Commons",
+    url: "https://images.unsplash.com/photo-1474302779673-25e83dca64ba?q=80&w=1600&auto=format&fit=crop",
+    alt: "Skyline urbano con capa de smog visible en el horizonte.",
+    credit: "Unsplash",
   },
   tormenta: {
-    url: "https://eoimages.gsfc.nasa.gov/images/imagerecords/154000/154363/cafallowdust_tmo_20211011_lrg.jpg",
-    alt: "Plumas de polvo en el Valle Central de California (vista satelital).",
-    credit: "NASA Earth Observatory",
+    url: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop",
+    alt: "Tormenta de polvo con nubes de polvo arrastrándose por el paisaje.",
+    credit: "Unsplash",
   },
 } as const;
 
@@ -59,12 +61,12 @@ const tempoEvents: TempoEvent[] = [
     date: "15 de Agosto, 2023",
     location: "Norte de California",
     alert: "AQI subió de 45 a 285 en 24 horas",
-    beforeImgUrl: "/tempo/california-before.jpg", // coloca archivo local o reemplaza por Unsplash/NASA
-    beforeAlt: "Norte de California con cielo despejado antes del incendio.",
-    duringImgUrl: "https://modis.gsfc.nasa.gov/gallery/images/image08272023_250m.jpg",
-    duringAlt: "Nube de humo cubriendo el norte de California (imagen satelital).",
-    afterImgUrl: "/tempo/california-after.jpg", // coloca archivo local
-    afterAlt: "Zona afectada tras el incendio con áreas quemadas y regeneración inicial.",
+    beforeImgUrl: incendiosL,
+    beforeAlt: "Bosque californiano verde y saludable antes del incendio.",
+    duringImgUrl: "https://images.unsplash.com/photo-1547683905-f686c993aae5?q=80&w=1600&auto=format&fit=crop",
+    duringAlt: "Incendio activo con columnas de humo elevándose sobre el paisaje.",
+    afterImgUrl: "https://images.unsplash.com/photo-1514471247651-0b6a4f0c5c60?q=80&w=1600&auto=format&fit=crop",
+    afterAlt: "Paisaje después del incendio con áreas quemadas y regeneración inicial.",
     summary:
       "Los incendios forestales liberaron partículas finas (PM2.5) que degradaron rápidamente la calidad del aire. El penacho de humo se extendió por cientos de kilómetros, elevando el riesgo para poblaciones sensibles.",
     metrics: [
@@ -84,15 +86,12 @@ const tempoEvents: TempoEvent[] = [
     date: "8 de Septiembre, 2023",
     location: "Los Ángeles, California",
     alert: "Niveles de ozono excedieron estándares",
-    // Usa locales o Unsplash/Wikimedia:
-    beforeImgUrl:
-      "https://images.unsplash.com/photo-1505164294036-2f8ac84b10be?q=80&w=1600&auto=format&fit=crop", // LA skyline cielo claro
-    beforeAlt: "Skyline de Los Ángeles con cielo despejado antes del episodio de smog.",
-    duringImgUrl: "https://upload.wikimedia.org/wikipedia/commons/c/c4/Img0253Los_Angeles_Smog.JPG",
-    duringAlt: "Skyline de Los Ángeles con visibilidad reducida por smog.",
-    afterImgUrl:
-      "https://images.unsplash.com/photo-1521336575822-6da63fb45455?q=80&w=1600&auto=format&fit=crop", // LA limpio post
-    afterAlt: "Cielo más claro sobre Los Ángeles después del episodio.",
+    beforeImgUrl: "https://images.unsplash.com/photo-1474302779673-25e83dca64ba?q=80&w=1600&auto=format&fit=crop",
+    beforeAlt: "Skyline de Los Ángeles con cielo despejado y aire limpio antes del episodio de smog.",
+    duringImgUrl: "https://images.unsplash.com/photo-1474302779673-25e83dca64ba?q=80&w=1600&auto=format&fit=crop",
+    duringAlt: "Skyline de Los Ángeles con densa capa de smog reduciendo la visibilidad.",
+    afterImgUrl: "https://images.unsplash.com/photo-1521336575822-6da63fb45455?q=80&w=1600&auto=format&fit=crop",
+    afterAlt: "Cielo más claro y aire limpio sobre Los Ángeles después del episodio de smog.",
     summary:
       "Condiciones meteorológicas y emisiones locales elevaron el ozono troposférico, reduciendo la visibilidad y afectando la salud respiratoria. Se recomendó limitar actividades al aire libre.",
     metrics: [
@@ -112,15 +111,12 @@ const tempoEvents: TempoEvent[] = [
     date: "Octubre, 2021 (referencial)",
     location: "Valle Central, California",
     alert: "Reducción de visibilidad y aumento de PM10",
-    beforeImgUrl:
-      "https://images.unsplash.com/photo-1519608425089-7f3bfa6f6bb8?q=80&w=1600&auto=format&fit=crop", // valle despejado (representativo)
-    beforeAlt: "Valle Central con cielo claro antes de la tormenta de polvo.",
-    duringImgUrl:
-      "https://eoimages.gsfc.nasa.gov/images/imagerecords/154000/154363/cafallowdust_tmo_20211011_lrg.jpg",
-    duringAlt: "Plumas de polvo desplazándose sobre el Valle Central.",
-    afterImgUrl:
-      "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop",
-    afterAlt: "Cielo más despejado tras asentarse el polvo.",
+    beforeImgUrl: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=1600&auto=format&fit=crop",
+    beforeAlt: "Valle Central con cielo claro y campos verdes antes de la tormenta de polvo.",
+    duringImgUrl: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop",
+    duringAlt: "Tormenta de polvo con nubes de polvo arrastrándose sobre el Valle Central.",
+    afterImgUrl: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=1600&auto=format&fit=crop",
+    afterAlt: "Valle Central con cielo más despejado tras asentarse el polvo.",
     summary:
       "Vientos fuertes elevaron polvo de suelos secos y zonas agrícolas, elevando PM10 y afectando el tránsito. El polvo disminuyó tras el cambio de condiciones.",
     metrics: [
