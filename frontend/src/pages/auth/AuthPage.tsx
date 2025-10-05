@@ -79,6 +79,7 @@ const AuthPage: React.FC = () => {
       if (response.ok) {
         setMessage('¡Inicio de sesión exitoso! Redirigiendo...');
         setToastType('success');
+        localStorage.setItem('authToken', data.session.access_token);
         setTimeout(() => navigate('/app/dashboard'), 800);
         console.log('Login successful:', data);
       } else {

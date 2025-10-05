@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { MapPin, Wind, Eye, Thermometer, Droplets, AlertTriangle, TrendingUp, Satellite } from 'lucide-react';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import WeatherCard from '../../components/WeatherCard/WeatherCard';
+import LocationDisplay from '../../components/LocationDisplay';
 
 const DashboardPage: React.FC = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -155,6 +156,7 @@ const DashboardPage: React.FC = () => {
           <p className="text-xs text-gray-400 font-light">
             Actualizado: {currentTime.toLocaleTimeString('es-ES')}
           </p>
+          <LocationDisplay />
         </div>
         <div className="flex items-center space-x-1 bg-blue-500/20 px-3 py-1.5 rounded-full">
           <Satellite className="h-4 w-4 text-blue-400" />

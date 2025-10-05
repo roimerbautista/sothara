@@ -9,6 +9,7 @@ const rateLimit = require('express-rate-limit');
 const authRoutes = require('./routes/authRoutes');
 const tempoRoutes = require('./routes/tempoRoutes');
 const weatherRoutes = require('./routes/weatherRoutes');
+const profileRoutes = require('./routes/profileRoutes');
 const configService = require('./services/configService');
 
 // Configuración de la aplicación
@@ -70,6 +71,7 @@ app.use((req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/tempo', tempoRoutes);
 app.use('/api/weather', weatherRoutes);
+app.use('/api/profile', profileRoutes);
 
 // Ruta de configuración
 app.get('/api/config', async (req, res) => {
