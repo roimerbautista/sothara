@@ -56,58 +56,6 @@ const ForecastsPage: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState('Centro');
   const [selectedDay, setSelectedDay] = useState(0); // 0 represents today
   const [viewMode, setViewMode] = useState<'single' | 'all'>('single'); // 'single' for individual day, 'all' for all days view
-  const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(() => {
-    const savedLocation = localStorage.getItem('userLocation');
-    return savedLocation ? JSON.parse(savedLocation) : null;
-  });
-  const [forecastsData, setForecastsData] = useState<any[]>([]);
-  const [loadingForecasts, setLoadingForecasts] = useState<boolean>(false);
-  const [forecastsError, setForecastsError] = useState<string | null>(null);
-
-  const defaultLat = -12.046374;
-  const defaultLon = -77.042793;
-
-  const getUserLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const newLocation = {
-            lat: position.coords.latitude,
-            lon: position.coords.longitude,
-          };
-          setUserLocation(newLocation);
-          localStorage.setItem('userLocation', JSON.stringify(newLocation));
-        },
-        (error) => {
-          console.error("Error getting user location:", error);
-          setForecastsError("No se pudo obtener la ubicación actual. Usando ubicación predeterminada.");
-          const defaultLocation = { lat: defaultLat, lon: defaultLon };
-          setUserLocation(defaultLocation);
-          localStorage.setItem('userLocation', JSON.stringify(defaultLocation));
-        }
-      );
-    } else {
-      setForecastsError("Geolocalización no soportada por este navegador. Usando ubicación predeterminada.");
-      const defaultLocation = { lat: defaultLat, lon: defaultLon };
-      setUserLocation(defaultLocation);
-      localStorage.setItem('userLocation', JSON.stringify(defaultLocation));
-    }
-  };
-
-  const fetchForecastsData = async () => {
-    if (!userLocation) return;
-    setLoadingForecasts(true);
-    try {
-      const response = await fetch(`/api/tempo/forecast?lat=${userLocation.lat}&lon=${userLocation.lon}`);
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      const data = await response.json();
-      setForecastsData(data.forecast || []);
-    } catch (error: any) {
-      setForecastsError(error.message);
-    } finally {
-      setLoadingForecasts(false);
-    }
-  };
 
   // Function to get current day index based on system date
   const getCurrentDayIndex = () => {
@@ -115,17 +63,9 @@ const ForecastsPage: React.FC = () => {
     const currentDay = new Date().getDay(); // 0 = Domingo, 1 = Lunes, etc.
     
     // Map forecastData days with real days
-    const forecastDays = forecastsData.map(day => day.day);
+    const forecastDays = forecastData.map(day => day.day);
     return forecastDays.indexOf(daysOfWeek[currentDay]);
   };
-
-  useEffect(() => {
-    if (userLocation) {
-      fetchForecastsData();
-    } else {
-      getUserLocation();
-    }
-  }, [userLocation]);
 
   // Set initial selected day to current system day
   useEffect(() => {
@@ -133,10 +73,10 @@ const ForecastsPage: React.FC = () => {
     if (currentDayIndex !== -1) {
       setSelectedDay(currentDayIndex);
     }
-  }, [forecastsData]); // Only execute once when component mounts
+  }, []); // Only execute once when component mounts
 
   // Datos de pronóstico para 7 días
-  const forecastData = forecastsData.length > 0 ? forecastsData : [
+  const forecastData = [
     { date: 'Hoy', day: 'Lun', aqi: 45, category: 'Buena', weather: 'Soleado', temp: 22, wind: 8, pm25: 12, no2: 15, o3: 35 },
     { date: 'Mañana', day: 'Mar', aqi: 52, category: 'Moderada', weather: 'Nublado', temp: 20, wind: 12, pm25: 18, no2: 22, o3: 28 },
     { date: 'Miércoles', day: 'Mié', aqi: 38, category: 'Buena', weather: 'Lluvia ligera', temp: 18, wind: 15, pm25: 8, no2: 12, o3: 25 },
@@ -148,7 +88,6 @@ const ForecastsPage: React.FC = () => {
 
   // Función para generar datos horarios basados en el día seleccionado
   const generateHourlyData = (dayIndex: number) => {
-    if (forecastData.length === 0) return [];
     const baseAQI = forecastData[dayIndex].aqi;
     const weather = forecastData[dayIndex].weather;
     
