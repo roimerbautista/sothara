@@ -223,18 +223,18 @@ const HealthImpactPage: React.FC = () => {
 
   // Ubicación geográfica y datos demográficos (coherentes con Dashboard)
   const geoLocation = {
-    city: 'Lima',
+    city: 'Cajamarca',
     country: 'Perú',
-    lat: -12.046374,
-    lon: -77.042793
+    lat: -7.161746,
+    lon: -78.512785
   };
 
   const demographics = {
-    populationTotal: 9750000, // aproximado Lima Metropolitana
-    childrenPercent: 24,
-    elderlyPercent: 9,
-    sensitiveRespPercent: 12,
-    density: '≈ 3,000 hab/km²'
+    populationTotal: 434000, // aproximado Cajamarca
+    childrenPercent: 28,
+    elderlyPercent: 8,
+    sensitiveRespPercent: 10,
+    density: '≈ 45 hab/km²'
   };
 
   return (

@@ -150,11 +150,11 @@ const ForecastsPage: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold" style={{ color: colors.textPrimary }}>Pronóstico</h1>
-            <p className="text-sm" style={{ color: colors.textSecondary }}>Santiago, Chile</p>
+            <p className="text-sm" style={{ color: colors.textSecondary }}>Cajamarca, Perú</p>
           </div>
           <div className="flex items-center space-x-2 text-sm" style={{ color: colors.textSecondary }}>
             <MapPin className="h-4 w-4" />
-            <span>Santiago Centro</span>
+            <span>Cajamarca</span>
           </div>
         </div>
 

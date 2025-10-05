@@ -364,7 +364,7 @@ const AlertsPage: React.FC = () => {
   const [activeAlerts, setActiveAlerts] = useState([
     {
       id: 1,
-      location: "Los Angeles, CA",
+      location: "Cajamarca, Perú",
       enabled: true,
       level: "insalubre",
       days: ["Lun", "Mar", "Mié", "Jue", "Vie"],
