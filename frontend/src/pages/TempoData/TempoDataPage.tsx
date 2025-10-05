@@ -1,365 +1,453 @@
-import React, { useState, useEffect } from 'react';
-import { Satellite, Download, RefreshCw, MapPin, Clock, Database, Signal } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart, Area, BarChart, Bar } from 'recharts';
+import * as React from "react";
 
-const TempoDataPage: React.FC = () => {
-  const [selectedParameter, setSelectedParameter] = useState('NO2');
-  const [selectedLocation, setSelectedLocation] = useState({ lat: 40.7128, lon: -74.0060, name: 'New York' });
-  const [isLoading, setIsLoading] = useState(false);
-  const [lastUpdate, setLastUpdate] = useState(new Date());
+/** ===========================
+ *  Tipos
+ *  =========================== */
+type Category = "incendios" | "smog" | "tormenta";
 
-  // Datos simulados de TEMPO
-  const tempoData = [
-    { time: '06:00', NO2: 28.5, O3: 45.2, HCHO: 8.1, SO2: 12.3, quality: 'excellent' },
-    { time: '07:00', NO2: 35.8, O3: 42.8, HCHO: 9.5, SO2: 14.1, quality: 'good' },
-    { time: '08:00', NO2: 42.1, O3: 38.9, HCHO: 11.2, SO2: 15.8, quality: 'good' },
-    { time: '09:00', NO2: 48.3, O3: 35.1, HCHO: 12.8, SO2: 17.2, quality: 'fair' },
-    { time: '10:00', NO2: 45.7, O3: 52.4, HCHO: 11.9, SO2: 16.5, quality: 'good' },
-    { time: '11:00', NO2: 41.2, O3: 58.7, HCHO: 10.8, SO2: 15.1, quality: 'good' },
-    { time: '12:00', NO2: 38.9, O3: 62.3, HCHO: 9.7, SO2: 13.8, quality: 'excellent' },
-    { time: '13:00', NO2: 36.4, O3: 65.1, HCHO: 8.9, SO2: 12.9, quality: 'excellent' },
-    { time: '14:00', NO2: 34.1, O3: 67.8, HCHO: 8.2, SO2: 11.7, quality: 'excellent' },
-    { time: '15:00', NO2: 32.8, O3: 69.2, HCHO: 7.8, SO2: 10.9, quality: 'excellent' },
-    { time: '16:00', NO2: 35.2, O3: 66.5, HCHO: 8.5, SO2: 12.1, quality: 'excellent' },
-    { time: '17:00', NO2: 41.7, O3: 58.9, HCHO: 10.3, SO2: 14.6, quality: 'good' },
-    { time: '18:00', NO2: 47.9, O3: 51.2, HCHO: 12.1, SO2: 16.8, quality: 'fair' }
-  ];
+type TempoMetric = { name: string; value: string; note?: string; tone?: "danger" | "info" | "ok" };
+type TempoStat = { label: string; value: string };
+type TempoEvent = {
+  id: string;
+  category: Category;
+  title: string;
+  date: string;
+  location: string;
+  alert?: string;
+  coverAlt?: string;
+  beforeImgUrl?: string;
+  beforeAlt?: string;
+  duringImgUrl?: string;
+  duringAlt?: string;
+  afterImgUrl?: string;
+  afterAlt?: string;
+  summary: string;
+  metrics: TempoMetric[];
+  stats: TempoStat[];
+};
 
-  const satelliteInfo = {
-    name: 'TEMPO',
-    platform: 'Intelsat 40e',
-    orbit: 'Geostationary',
-    altitude: '35,786 km',
-    coverage: 'North America',
-    resolution: '2.1 km x 4.5 km',
-    frequency: 'Hourly (daylight)',
-    launched: 'April 2023',
-    status: 'Operational'
-  };
+/** ===========================
+ *  Imagen por categoría (cover)
+ *  =========================== */
+const CATEGORY_IMAGE: Record<Category, { url: string; alt: string; credit: string }> = {
+  incendios: {
+    url: "https://modis.gsfc.nasa.gov/gallery/images/image08272023_250m.jpg",
+    alt: "Humo de incendios en el norte de California visto por MODIS (Terra).",
+    credit: "NASA/MODIS",
+  },
+  smog: {
+    url: "https://upload.wikimedia.org/wikipedia/commons/c/c4/Img0253Los_Angeles_Smog.JPG",
+    alt: "Skyline de Los Ángeles con smog visible desde la I-10.",
+    credit: "Hydrogen Iodide (CC BY-SA 3.0) / Wikimedia Commons",
+  },
+  tormenta: {
+    url: "https://eoimages.gsfc.nasa.gov/images/imagerecords/154000/154363/cafallowdust_tmo_20211011_lrg.jpg",
+    alt: "Plumas de polvo en el Valle Central de California (vista satelital).",
+    credit: "NASA Earth Observatory",
+  },
+} as const;
 
-  const dataQuality = {
-    overall: 98.5,
-    NO2: 99.2,
-    O3: 98.8,
-    HCHO: 97.9,
-    SO2: 98.1,
-    cloudCover: 15,
-    solarAngle: 45.2
-  };
+/** ===========================
+ *  Datos base (1 evento por categoría)
+ *  (Evita Pinterest por hotlink). Puedes usar locales en /public/tempo/
+ *  =========================== */
+const tempoEvents: TempoEvent[] = [
+  {
+    id: "ca-fire-2023",
+    category: "incendios",
+    title: "Incendios Forestales en California",
+    date: "15 de Agosto, 2023",
+    location: "Norte de California",
+    alert: "AQI subió de 45 a 285 en 24 horas",
+    beforeImgUrl: "/tempo/california-before.jpg", // coloca archivo local o reemplaza por Unsplash/NASA
+    beforeAlt: "Norte de California con cielo despejado antes del incendio.",
+    duringImgUrl: "https://modis.gsfc.nasa.gov/gallery/images/image08272023_250m.jpg",
+    duringAlt: "Nube de humo cubriendo el norte de California (imagen satelital).",
+    afterImgUrl: "/tempo/california-after.jpg", // coloca archivo local
+    afterAlt: "Zona afectada tras el incendio con áreas quemadas y regeneración inicial.",
+    summary:
+      "Los incendios forestales liberaron partículas finas (PM2.5) que degradaron rápidamente la calidad del aire. El penacho de humo se extendió por cientos de kilómetros, elevando el riesgo para poblaciones sensibles.",
+    metrics: [
+      { name: "PM2.5", value: "Incremento del 500%", tone: "danger" },
+      { name: "NO₂", value: "Incremento del 200%", tone: "danger" },
+      { name: "CO", value: "Incremento del 800%", tone: "danger" },
+    ],
+    stats: [
+      { label: "Área afectada", value: "500,000 km²" },
+      { label: "Personas afectadas", value: "15 millones" },
+    ],
+  },
+  {
+    id: "la-smog-2023",
+    category: "smog",
+    title: "Episodio de Smog en Los Ángeles",
+    date: "8 de Septiembre, 2023",
+    location: "Los Ángeles, California",
+    alert: "Niveles de ozono excedieron estándares",
+    // Usa locales o Unsplash/Wikimedia:
+    beforeImgUrl:
+      "https://images.unsplash.com/photo-1505164294036-2f8ac84b10be?q=80&w=1600&auto=format&fit=crop", // LA skyline cielo claro
+    beforeAlt: "Skyline de Los Ángeles con cielo despejado antes del episodio de smog.",
+    duringImgUrl: "https://upload.wikimedia.org/wikipedia/commons/c/c4/Img0253Los_Angeles_Smog.JPG",
+    duringAlt: "Skyline de Los Ángeles con visibilidad reducida por smog.",
+    afterImgUrl:
+      "https://images.unsplash.com/photo-1521336575822-6da63fb45455?q=80&w=1600&auto=format&fit=crop", // LA limpio post
+    afterAlt: "Cielo más claro sobre Los Ángeles después del episodio.",
+    summary:
+      "Condiciones meteorológicas y emisiones locales elevaron el ozono troposférico, reduciendo la visibilidad y afectando la salud respiratoria. Se recomendó limitar actividades al aire libre.",
+    metrics: [
+      { name: "O₃ (ozono)", value: "Excede el estándar", tone: "danger" },
+      { name: "NO₂", value: "Alto en horas pico", tone: "info" },
+      { name: "Visibilidad", value: "Reducción notable", tone: "info" },
+    ],
+    stats: [
+      { label: "Horas en nivel no saludable", value: "6–8 h" },
+      { label: "Población expuesta", value: "12–13 millones" },
+    ],
+  },
+  {
+    id: "central-valley-dust",
+    category: "tormenta",
+    title: "Tormenta de Polvo en el Valle Central",
+    date: "Octubre, 2021 (referencial)",
+    location: "Valle Central, California",
+    alert: "Reducción de visibilidad y aumento de PM10",
+    beforeImgUrl:
+      "https://images.unsplash.com/photo-1519608425089-7f3bfa6f6bb8?q=80&w=1600&auto=format&fit=crop", // valle despejado (representativo)
+    beforeAlt: "Valle Central con cielo claro antes de la tormenta de polvo.",
+    duringImgUrl:
+      "https://eoimages.gsfc.nasa.gov/images/imagerecords/154000/154363/cafallowdust_tmo_20211011_lrg.jpg",
+    duringAlt: "Plumas de polvo desplazándose sobre el Valle Central.",
+    afterImgUrl:
+      "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop",
+    afterAlt: "Cielo más despejado tras asentarse el polvo.",
+    summary:
+      "Vientos fuertes elevaron polvo de suelos secos y zonas agrícolas, elevando PM10 y afectando el tránsito. El polvo disminuyó tras el cambio de condiciones.",
+    metrics: [
+      { name: "PM10", value: "Pico elevado", tone: "danger" },
+      { name: "Visibilidad", value: "Disminución severa", tone: "danger" },
+      { name: "Duración", value: "Horas", tone: "info" },
+    ],
+    stats: [
+      { label: "Municipios afectados", value: "10+" },
+      { label: "Tramos con alerta vial", value: "Múltiples" },
+    ],
+  },
+];
 
-  const locations = [
-    { lat: 40.7128, lon: -74.0060, name: 'New York' },
-    { lat: 34.0522, lon: -118.2437, name: 'Los Angeles' },
-    { lat: 41.8781, lon: -87.6298, name: 'Chicago' },
-    { lat: 29.7604, lon: -95.3698, name: 'Houston' },
-    { lat: 39.9526, lon: -75.1652, name: 'Philadelphia' }
-  ];
+/** ===========================
+ *  Utilidades
+ *  =========================== */
+const classNames = (...xs: Array<string | false | undefined>) => xs.filter(Boolean).join(" ");
 
-  const parameters = [
-    { code: 'NO2', name: 'Dióxido de Nitrógeno', unit: 'μg/m³', color: '#ef4444' },
-    { code: 'O3', name: 'Ozono', unit: 'μg/m³', color: '#3b82f6' },
-    { code: 'HCHO', name: 'Formaldehído', unit: 'μg/m³', color: '#f59e0b' },
-    { code: 'SO2', name: 'Dióxido de Azufre', unit: 'μg/m³', color: '#8b5cf6' }
-  ];
-
-  const refreshData = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setLastUpdate(new Date());
-      setIsLoading(false);
-    }, 2000);
-  };
-
-  const getQualityColor = (quality: string) => {
-    switch (quality) {
-      case 'excellent': return 'text-green-600 bg-green-100';
-      case 'good': return 'text-blue-600 bg-blue-100';
-      case 'fair': return 'text-yellow-600 bg-yellow-100';
-      case 'poor': return 'text-red-600 bg-red-100';
-      default: return 'text-gray-600 bg-gray-100';
-    }
-  };
-
-  const getCurrentValue = () => {
-    const latest = tempoData[tempoData.length - 1];
-    return latest[selectedParameter as keyof typeof latest] as number;
-  };
-
-  const getParameterInfo = () => {
-    return parameters.find(p => p.code === selectedParameter);
-  };
-
+/** Fallback de imagen con placeholder si falla la carga (y re-monta con key) */
+const SafeImg: React.FC<{
+  src?: string;
+  alt: string;
+  className?: string;
+  aspect?: string; // e.g. "aspect-video" o "aspect-[16/9]"
+}> = ({ src, alt, className, aspect = "aspect-[16/9]" }) => {
+  const [err, setErr] = React.useState(false);
+  if (!src || err) {
+    return (
+      <div
+        className={classNames(
+          aspect,
+          "w-full grid place-items-center rounded-xl bg-white/5 border border-white/10 text-slate-400 text-xs",
+          className
+        )}
+        aria-label={alt}
+        role="img"
+      >
+        Imagen no disponible
+      </div>
+    );
+  }
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <Satellite className="h-8 w-8 text-blue-600" />
-          <div>
-            <h1 className="text-3xl font-bold text-[var(--color--title)]">Datos TEMPO</h1>
-            <p className="text-gray-600">Monitoreo satelital de contaminantes atmosféricos</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={refreshData}
-            disabled={isLoading}
-            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Actualizar</span>
-          </button>
-          <button className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
-            <Download className="h-4 w-4" />
-            <span>Descargar</span>
-          </button>
-        </div>
-      </div>
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setErr(true)}
+      className={classNames(aspect, "w-full h-full object-cover rounded-xl border border-white/10", className)}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      crossOrigin="anonymous"
+    />
+  );
+};
 
-      {/* Información del satélite */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">Información del Satélite TEMPO</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="space-y-2">
-            <p className="text-sm text-gray-600">Plataforma</p>
-            <p className="font-medium">{satelliteInfo.platform}</p>
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm text-gray-600">Órbita</p>
-            <p className="font-medium">{satelliteInfo.orbit}</p>
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm text-gray-600">Resolución</p>
-            <p className="font-medium">{satelliteInfo.resolution}</p>
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm text-gray-600">Frecuencia</p>
-            <p className="font-medium">{satelliteInfo.frequency}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Controles de selección */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold mb-4">Seleccionar Parámetro</h3>
-          <div className="grid grid-cols-2 gap-3">
-            {parameters.map((param) => (
-              <button
-                key={param.code}
-                onClick={() => setSelectedParameter(param.code)}
-                className={`p-3 rounded-lg border-2 transition-all ${
-                  selectedParameter === param.code
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <div className="text-left">
-                  <p className="font-medium text-gray-900">{param.code}</p>
-                  <p className="text-sm text-gray-600">{param.name}</p>
-                  <p className="text-xs text-gray-500">{param.unit}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold mb-4">Seleccionar Ubicación</h3>
-          <div className="space-y-2">
-            {locations.map((location, index) => (
-              <button
-                key={index}
-                onClick={() => setSelectedLocation(location)}
-                className={`w-full p-3 rounded-lg border text-left transition-all ${
-                  selectedLocation.name === location.name
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <div className="flex items-center space-x-2">
-                  <MapPin className="h-4 w-4 text-gray-600" />
-                  <span className="font-medium">{location.name}</span>
-                  <span className="text-sm text-gray-500">
-                    ({location.lat.toFixed(2)}, {location.lon.toFixed(2)})
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Valor actual y estado */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Valor Actual</p>
-              <p className="text-3xl font-bold text-blue-600">
-                {getCurrentValue()?.toFixed(1)}
-              </p>
-              <p className="text-sm text-gray-500">{getParameterInfo()?.unit}</p>
-            </div>
-            <div className="p-3 bg-blue-100 rounded-full">
-              <Database className="h-6 w-6 text-blue-600" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Calidad de Datos</p>
-              <p className="text-3xl font-bold text-green-600">
-                {dataQuality[selectedParameter as keyof typeof dataQuality]}%
-              </p>
-              <p className="text-sm text-gray-500">Disponibilidad</p>
-            </div>
-            <div className="p-3 bg-green-100 rounded-full">
-              <Signal className="h-6 w-6 text-green-600" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Última Actualización</p>
-              <p className="text-lg font-bold text-gray-900">
-                {lastUpdate.toLocaleTimeString('es-ES')}
-              </p>
-              <p className="text-sm text-gray-500">{lastUpdate.toLocaleDateString('es-ES')}</p>
-            </div>
-            <div className="p-3 bg-gray-100 rounded-full">
-              <Clock className="h-6 w-6 text-gray-600" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Gráfico principal */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">
-          Tendencia de {getParameterInfo()?.name} - {selectedLocation.name}
-        </h3>
-        <ResponsiveContainer width="100%" height={400}>
-          <AreaChart data={tempoData}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="time" />
-            <YAxis />
-            <Tooltip 
-              formatter={(value, name) => [
-                `${value} ${getParameterInfo()?.unit}`,
-                getParameterInfo()?.name
-              ]}
-            />
-            <Legend />
-            <Area
-              type="monotone"
-              dataKey={selectedParameter}
-              stroke={getParameterInfo()?.color}
-              fill={getParameterInfo()?.color}
-              fillOpacity={0.3}
-              name={getParameterInfo()?.name}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Comparación de parámetros */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">Comparación de Todos los Parámetros</h3>
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={tempoData}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="time" />
-            <YAxis />
-            <Tooltip />
-            <Legend />
-            {parameters.map((param) => (
-              <Line
-                key={param.code}
-                type="monotone"
-                dataKey={param.code}
-                stroke={param.color}
-                strokeWidth={2}
-                name={param.name}
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Calidad de datos por hora */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">Calidad de Datos por Hora</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={tempoData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="time" />
-              <YAxis domain={[0, 100]} />
-              <Tooltip 
-                formatter={(value, name) => [
-                  `${value}%`,
-                  'Calidad de Datos'
-                ]}
-              />
-              <Bar 
-                dataKey={(entry) => {
-                  const qualityMap = { excellent: 95, good: 85, fair: 70, poor: 50 };
-                  return qualityMap[entry.quality as keyof typeof qualityMap] || 50;
-                }}
-                fill="#3b82f6"
-                name="Calidad"
-              />
-            </BarChart>
-          </ResponsiveContainer>
-
-          <div className="space-y-4">
-            <h4 className="font-medium text-gray-900">Estadísticas de Calidad</h4>
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Cobertura de nubes</span>
-                <span className="font-medium">{dataQuality.cloudCover}%</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Ángulo solar</span>
-                <span className="font-medium">{dataQuality.solarAngle}°</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Disponibilidad general</span>
-                <span className="font-medium">{dataQuality.overall}%</span>
-              </div>
-            </div>
-            
-            <div className="mt-4">
-              <h5 className="text-sm font-medium text-gray-700 mb-2">Leyenda de Calidad</h5>
-              <div className="space-y-1">
-                 <div className="flex items-center space-x-2">
-                   <div className="w-3 h-3 bg-green-500 rounded"></div>
-                   <span className="text-xs text-gray-600">Excelente (&gt;90%)</span>
-                 </div>
-                 <div className="flex items-center space-x-2">
-                   <div className="w-3 h-3 bg-blue-500 rounded"></div>
-                   <span className="text-xs text-gray-600">Buena (70-90%)</span>
-                 </div>
-                 <div className="flex items-center space-x-2">
-                   <div className="w-3 h-3 bg-yellow-500 rounded"></div>
-                   <span className="text-xs text-gray-600">Regular (50-70%)</span>
-                 </div>
-                 <div className="flex items-center space-x-2">
-                   <div className="w-3 h-3 bg-red-500 rounded"></div>
-                   <span className="text-xs text-gray-600">Pobre (&lt;50%)</span>
-                 </div>
-               </div>
-            </div>
-          </div>
-        </div>
-      </div>
+/** Pill para métricas */
+const MetricPill: React.FC<{ m: TempoMetric }> = ({ m }) => {
+  const tone =
+    m.tone === "danger"
+      ? "bg-rose-500/10 text-rose-300 border-rose-400/20"
+      : m.tone === "ok"
+      ? "bg-emerald-500/10 text-emerald-300 border-emerald-400/20"
+      : "bg-white/5 text-slate-200 border-white/10";
+  return (
+    <div className={classNames("rounded-xl px-4 py-3 border text-sm", tone)}>
+      <span className="font-semibold">{m.name}: </span>
+      <span>{m.value}</span>
+      {m.note ? <span className="text-slate-400"> — {m.note}</span> : null}
     </div>
   );
 };
 
-export default TempoDataPage;
+/** Tarjeta genérica */
+const Card: React.FC<React.PropsWithChildren<{ title?: string; className?: string; subtitle?: string }>> = ({
+  title,
+  subtitle,
+  className,
+  children,
+}) => (
+  <section
+    className={classNames(
+      "rounded-2xl border border-white/10 bg-slate-900/60 shadow-xl backdrop-blur p-6 md:p-7",
+      className
+    )}
+  >
+    {title ? <h3 className="text-xl md:text-2xl font-semibold text-white">{title}</h3> : null}
+    {subtitle ? <p className="mt-1 text-sm text-slate-400">{subtitle}</p> : null}
+    <div className={title || subtitle ? "mt-4" : ""}>{children}</div>
+  </section>
+);
+
+/** ===========================
+ *  Página principal
+ *  =========================== */
+export default function TempoDataPage() {
+  const [selectedCategory, setSelectedCategory] = React.useState<Category>("incendios");
+  const [selectedEventIndex, setSelectedEventIndex] = React.useState(0);
+
+  // Resetear el índice del evento al cambiar de categoría
+  React.useEffect(() => {
+    setSelectedEventIndex(0);
+  }, [selectedCategory]);
+
+  const eventsByCategory = React.useMemo(
+    () =>
+      tempoEvents.reduce<Record<Category, TempoEvent[]>>(
+        (acc, ev) => {
+          acc[ev.category].push(ev);
+          return acc;
+        },
+        { incendios: [], smog: [], tormenta: [] }
+      ),
+    []
+  );
+
+  const currentEventList = eventsByCategory[selectedCategory];
+  const currentEvent: TempoEvent | undefined = currentEventList?.[selectedEventIndex];
+
+  const cover = CATEGORY_IMAGE[selectedCategory];
+
+  return (
+    <main className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
+      {/* Header */}
+      <header className="mx-auto max-w-7xl px-4 md:px-6 py-10 md:py-14 text-center space-y-3">
+        <h1 className="text-3xl md:text-4xl font-bold tracking-tight">Explorando la Ciencia</h1>
+        <p className="text-slate-300 max-w-2xl mx-auto">
+          Conecta los datos de contaminación con eventos del mundo real usando una vista clara, amigable y
+          responsiva.
+        </p>
+      </header>
+
+      {/* Grid principal */}
+      <div className="mx-auto max-w-7xl px-4 md:px-6 pb-12 grid gap-6 lg:grid-cols-3">
+        {/* Columna izquierda */}
+        <div className="space-y-6">
+          <Card title="🛰️ Satélite TEMPO" subtitle="Órbita geoestacionaria a 35,786 km">
+            <SafeImg
+              key="orbita"
+              src="/tempo/orbita-placeholder.jpg" // opcional: local
+              alt="Visualización de la órbita del satélite TEMPO."
+              aspect="aspect-[16/9]"
+            />
+            <div className="mt-4">
+              <button
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2 bg-white/10 hover:bg-white/15 transition text-sm"
+                type="button"
+                onClick={() => alert("Demo: mostrar órbita (placeholder)")}
+              >
+                ▶ Ver órbita
+              </button>
+            </div>
+          </Card>
+
+          <Card title="📡 La Misión TEMPO">
+            <ul className="space-y-3 text-slate-300">
+              <li className="flex items-start gap-3">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5">🌎</span>
+                <div>
+                  <p className="font-medium text-slate-200">Cobertura completa</p>
+                  <p className="text-sm">Monitorea toda Norteamérica cada hora.</p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5">🔍</span>
+                <div>
+                  <p className="font-medium text-slate-200">Resolución ultra alta</p>
+                  <p className="text-sm">Detecta contaminación a nivel de barrio.</p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5">⚡</span>
+                <div>
+                  <p className="font-medium text-slate-200">Datos cercanos al tiempo real</p>
+                  <p className="text-sm">Información disponible en pocas horas.</p>
+                </div>
+              </li>
+            </ul>
+          </Card>
+        </div>
+
+        {/* Panel derecho (col-span-2) */}
+        <div className="lg:col-span-2 space-y-6">
+          <Card title="Eventos Reales Capturados por TEMPO">
+            {/* Chips de categoría */}
+            <div className="flex flex-wrap gap-2">
+              {([
+                { key: "incendios", label: "Incendios Forestales" },
+                { key: "smog", label: "Episodio de smog" },
+                { key: "tormenta", label: "Tormenta de polvo" },
+              ] as const).map((c) => {
+                const active = selectedCategory === (c.key as Category);
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSelectedCategory(c.key as Category);
+                      setSelectedEventIndex(0);
+                    }}
+                    className={classNames(
+                      "inline-flex items-center rounded-full border px-3.5 py-1.5 text-sm font-medium transition",
+                      active
+                        ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30"
+                        : "text-slate-200 hover:bg-white/5 border-white/10"
+                    )}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Cover por categoría (re-monta con key) */}
+            <div className="mt-4">
+              <SafeImg
+                key={`cover-${selectedCategory}`}
+                src={cover.url}
+                alt={cover.alt}
+                className="rounded-xl"
+              />
+              <p className="mt-2 text-xs text-slate-400">{cover.credit}</p>
+            </div>
+
+            {/* Contenido del evento */}
+            {!!currentEvent && (
+              <div className="mt-6 space-y-5">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                  <div>
+                    <h4 className="text-lg md:text-xl font-semibold text-white">{currentEvent.title}</h4>
+                    <p className="text-sm text-slate-400">
+                      {currentEvent.date} · {currentEvent.location}
+                    </p>
+                  </div>
+                  {currentEvent.alert && (
+                    <div className="inline-flex items-center rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/20 px-3 py-1 text-sm">
+                      {currentEvent.alert}
+                    </div>
+                  )}
+                </div>
+
+                {/* Galería Antes / Durante / Después (re-monta con key) */}
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div>
+                    <p className="text-xs text-slate-400 mb-2">
+                      Antes del evento — <span className="text-slate-300">Aire limpio</span>
+                    </p>
+                    <SafeImg
+                      key={`before-${currentEvent.id}`}
+                      src={currentEvent.beforeImgUrl}
+                      alt={currentEvent.beforeAlt || "Antes del evento"}
+                    />
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400 mb-2">
+                      Durante el evento — <span className="text-slate-300">Contaminado</span>
+                    </p>
+                    <SafeImg
+                      key={`during-${currentEvent.id}`}
+                      src={currentEvent.duringImgUrl}
+                      alt={currentEvent.duringAlt || "Durante del evento"}
+                    />
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400 mb-2">Después</p>
+                    <SafeImg
+                      key={`after-${currentEvent.id}`}
+                      src={currentEvent.afterImgUrl}
+                      alt={currentEvent.afterAlt || "Después del evento"}
+                    />
+                  </div>
+                </div>
+
+                {/* Resumen */}
+                <p className="text-slate-300">{currentEvent.summary}</p>
+
+                {/* Métricas */}
+                <div className="grid gap-3 md:grid-cols-3">
+                  {currentEvent.metrics.map((m, idx) => (
+                    <MetricPill key={`${currentEvent.id}-m-${idx}`} m={m} />
+                  ))}
+                </div>
+
+                {/* Stats grandes */}
+                <div className="grid gap-4 md:grid-cols-2">
+                  {currentEvent.stats.map((s, idx) => (
+                    <div
+                      key={`${currentEvent.id}-s-${idx}`}
+                      className="rounded-2xl px-6 py-5 bg-white/[0.04] border border-white/10"
+                    >
+                      <p className="text-sm text-slate-400">{s.label}</p>
+                      <p className="text-3xl md:text-4xl font-bold text-white">{s.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </Card>
+
+          {/* Sección inferior */}
+          <Card title="¿Cómo funciona todo esto?">
+            <div className="grid gap-4 md:grid-cols-4">
+              <Step icon="👁️" title="TEMPO observa" text="Sensores en órbita geoestacionaria detectan contaminantes." />
+              <Step icon="🧠" title="Procesa los datos" text="Algoritmos convierten señales en concentraciones y mapas." />
+              <Step icon="🗺️" title="Crea mapas" text="Se generan mapas por contaminante y por hora." />
+              <Step icon="📲" title="Llega a ti" text="Información para decisiones y recomendaciones diarias." />
+            </div>
+            <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-4">
+              <p className="text-sm text-slate-300">
+                <span className="font-semibold text-white">El resultado: </span>
+                una visión clara y accionable de la calidad del aire conectada con eventos reales.
+              </p>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/** Paso de la sección “¿Cómo funciona?” */
+const Step: React.FC<{ icon: string; title: string; text: string }> = ({ icon, title, text }) => (
+  <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+    <div className="flex items-center gap-2">
+      <span className="text-base">{icon}</span>
+      <p className="text-sm font-semibold text-white">{title}</p>
+    </div>
+    <p className="mt-2 text-sm text-slate-300">{text}</p>
+  </div>
+);

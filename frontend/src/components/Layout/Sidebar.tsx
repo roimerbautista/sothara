@@ -38,12 +38,6 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
       roles: ['public_user', 'researcher', 'environmental_operator', 'data_analyst', 'admin'],
     },
     {
-      name: 'Datos TEMPO',
-      icon: Satellite,
-      path: '/app/tempo-data',
-      roles: ['public_user', 'researcher', 'environmental_operator', 'data_analyst', 'admin'],
-    },
-    {
       name: 'Calidad del Aire',
       icon: Wind,
       path: '/app/air-quality',
@@ -72,6 +66,12 @@ const Sidebar: React.FC<SidebarProps> = ({ userRole = 'public_user', config }) =
       icon: Heart,
       path: '/app/health-impact',
       roles: ['public_user', 'researcher', 'environmental_operator', 'admin'],
+    },
+     {
+      name: 'Ciencia Satelital',
+      icon: Satellite,
+      path: '/app/tempo-data',
+      roles: ['public_user', 'researcher', 'environmental_operator', 'data_analyst', 'admin'],
     }
   ];
 

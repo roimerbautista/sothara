@@ -20,12 +20,12 @@ function App() {
         <Route path="/app" element={<Layout />}>
           <Route index element={<DashboardPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="tempo-data" element={<TempoDataPage />} />
           <Route path="air-quality" element={<AirQualityPage />} />
           <Route path="forecasts" element={<ForecastsPage />} />
           <Route path="alerts" element={<AlertsPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="health-impact" element={<HealthImpactPage />} />
+          <Route path="tempo-data" element={<TempoDataPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
