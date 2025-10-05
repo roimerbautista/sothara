@@ -9,7 +9,6 @@ import AlertsPage from './pages/Alerts/AlertsPage';
 import ForecastsPage from './pages/Forecasts/ForecastsPage';
 import AnalyticsPage from './pages/Analytics/AnalyticsPage';
 import HealthImpactPage from './pages/HealthImpact/HealthImpactPage';
-import ProfilePage from './pages/Profile/ProfilePage';
 
 function App() {
   return (
@@ -27,7 +26,6 @@ function App() {
           <Route path="alerts" element={<AlertsPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="health-impact" element={<HealthImpactPage />} />
-          <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Routes>
     </BrowserRouter>
