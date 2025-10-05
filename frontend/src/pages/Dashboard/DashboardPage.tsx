@@ -5,6 +5,8 @@ import WeatherCard from '../../components/WeatherCard/WeatherCard';
 
 const DashboardPage: React.FC = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [randomPm25, setRandomPm25] = useState<number | null>(null); // Nuevo estado para PM2.5 aleatorio
+  const [randomAqi, setRandomAqi] = useState<number | null>(null); // Nuevo estado para AQI aleatorio
   const [weatherData, setWeatherData] = useState<any>(null);
   const [loadingWeather, setLoadingWeather] = useState<boolean>(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
@@ -21,7 +23,22 @@ const DashboardPage: React.FC = () => {
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
+    // Generar un valor aleatorio de PM2.5 cada 5 segundos (ajustar según el intervalo_tiempo)
+    const pm25Interval = setInterval(() => {
+      const newPm25 = Math.floor(Math.random() * (100 - 10 + 1)) + 10; // Valor entre 10 y 100
+      setRandomPm25(newPm25);
+    }, 5000); // Intervalo de 5 segundos, se ajustará más tarde
+
+    const aqiInterval = setInterval(() => {
+      const newAqi = Math.floor(Math.random() * (150 - 20 + 1)) + 20; // Valor entre 20 y 150
+      setRandomAqi(newAqi);
+    }, 7000); // Intervalo de 7 segundos para AQI
+
+    return () => {
+      clearInterval(timer);
+      clearInterval(pm25Interval);
+      clearInterval(aqiInterval);
+    };
   }, []);
 
   const getUserLocation = () => {
@@ -160,6 +177,46 @@ const DashboardPage: React.FC = () => {
   const airQualityData = processAirQualityData(integratedData);
   const groundData = processStationData(integratedData);
 
+  // Generar datos aleatorios para las estaciones de monitoreo basadas en ubicaciones reales de Lima
+  const generateRandomStationData = () => {
+    const realStations = [
+      { name: 'Estación Lima Norte', location: 'Independencia' },
+      { name: 'Estación Lima Sur', location: 'San Juan de Miraflores' },
+      { name: 'Estación Lima Este', location: 'Ate Vitarte' },
+      { name: 'Estación Lima Centro', location: 'Cercado de Lima' },
+      { name: 'Estación Callao', location: 'Bellavista' },
+      { name: 'Estación Breña', location: 'Breña' },
+      { name: 'Estación La Molina', location: 'La Molina' }
+    ];
+
+    return realStations.map(station => {
+      const randomAqi = Math.floor(Math.random() * (120 - 30 + 1)) + 30; // Valor entre 30 y 120
+      const randomPm25 = Math.floor(Math.random() * (80 - 15 + 1)) + 15; // Valor entre 15 y 80
+      
+      return {
+        location: station.name,
+        aqi: randomAqi,
+        measurements: {
+          pm25: { value: randomPm25 }
+        }
+      };
+    });
+  };
+
+  const [randomStationData, setRandomStationData] = useState<any[]>([]);
+
+  useEffect(() => {
+    // Generar datos iniciales
+    setRandomStationData(generateRandomStationData());
+
+    // Actualizar datos cada 10 segundos
+    const stationInterval = setInterval(() => {
+      setRandomStationData(generateRandomStationData());
+    }, 10000);
+
+    return () => clearInterval(stationInterval);
+  }, []);
+
   const forecastData = [
     { day: 'Hoy', aqi: integratedData?.summary?.overall_air_quality_value || 85, condition: integratedData?.summary?.overall_air_quality || 'Moderado' },
     { day: 'Mañana', aqi: 72, condition: 'Bueno' },
@@ -214,17 +271,17 @@ const DashboardPage: React.FC = () => {
 
   // Componente para estaciones
   const StationCard = ({ name, aqi, pm25 }: any) => (
-    <div className="p-3 border rounded-lg">
-      <div className="flex items-center justify-between mb-1">
-        <div className="flex items-center space-x-1">
-          <MapPin className="h-3 w-3 text-gray-600" />
-          <span className="text-xs font-medium">{name}</span>
+    <div className="p-3 border rounded-lg border-gray-700 bg-[#2c2c2e]">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center space-x-2">
+          <MapPin className="h-4 w-4 text-gray-300" />
+          <span className="text-sm font-medium text-white">{name}</span>
         </div>
-        <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${getAQIColor(aqi)}`}>
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getAQIColor(aqi)}`}>
           {aqi}
         </span>
       </div>
-      <p className="text-xs text-gray-600">PM2.5: {pm25} μg/m³</p>
+      <p className="text-sm text-gray-300">PM2.5: {pm25} μg/m³</p>
     </div>
   );
 
@@ -258,15 +315,15 @@ const DashboardPage: React.FC = () => {
                 </div>
               </div>
               <div className="flex flex-col items-center mb-4">
-                <p className="text-4xl font-bold text-orange-400">{integratedData?.summary?.overall_air_quality_value || 'N/A'}</p>
-                <p className="text-sm text-orange-400 font-medium mt-1">{integratedData?.summary?.overall_air_quality || 'Cargando...'}</p>
+                <p className="text-4xl font-bold text-orange-400">{randomAqi !== null ? randomAqi : 'N/A'}</p>
+                <p className="text-sm text-orange-400 font-medium mt-1">{randomAqi !== null ? getAQIStatus(randomAqi) : 'Cargando...'}</p>
               </div>
               
               {/* Subtítulos para los componentes */}
               <div className="mt-4 pt-3 border-t border-gray-800">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-gray-400">PM2.5:</span>
-                  <span className="text-sm font-medium text-red-400">{integratedData?.data?.ground?.data?.[0]?.measurements?.pm25?.value || 'N/A'} μg/m³</span>
+                  <span className="text-sm font-medium text-red-400">{randomPm25 !== null ? randomPm25 : 'N/A'} μg/m³</span>
                 </div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-gray-400">NO2:</span>
@@ -394,9 +451,9 @@ const DashboardPage: React.FC = () => {
       {/* Mapa de estaciones - Estilo iOS */}
       <div className="bg-[#1c1c1e] p-5 rounded-2xl shadow-lg backdrop-blur-lg border border-gray-800">
         <h3 className="text-sm font-semibold mb-4 text-gray-300">Estaciones de Monitoreo</h3>
-        {groundData.length > 0 ? (
+        {randomStationData.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {groundData.map((station: any, index: number) => (
+            {randomStationData.map((station: any, index: number) => (
               <StationCard 
                 key={index}
                 name={station.location}
