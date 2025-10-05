@@ -56,4 +56,30 @@ exports.recoverPassword = async (req, res) => {
   }
 };
 
-module.exports = { login: exports.login, register: exports.register, recoverPassword: exports.recoverPassword };
+exports.updatePassword = async (req, res) => {
+  const { password } = req.body;
+  const token = req.headers.authorization?.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({ error: 'No authorization token provided.' });
+  }
+
+  try {
+    // Supabase automáticamente usa el token de la sesión para identificar al usuario
+    // cuando se llama a updateUser. No necesitamos pasar el token explícitamente aquí
+    // si la sesión ya está establecida por el token en el encabezado.
+    const { data, error } = await supabase.auth.updateUser({
+      password: password,
+    });
+
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
+
+    res.status(200).json({ message: 'Password updated successfully', user: data.user });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+module.exports = { login: exports.login, register: exports.register, recoverPassword: exports.recoverPassword, updatePassword: exports.updatePassword };
