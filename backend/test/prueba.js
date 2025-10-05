@@ -29,6 +29,8 @@ const CONFIG = {
   NASA_EARTHDATA_PASSWORD: '02080175481989jrbh$SOTHARA',
   TEMPO_API_KEY: 'eyJ0eXAiOiJKV1QiLCJvcmlnaW4iOiJFYXJ0aGRhdGEgTG9naW4iLCJzaWciOiJlZGxqd3RwdWJrZXlfb3BzIiwiYWxnIjoiUlMyNTYifQ.eyJ0eXBlIjoiVXNlciIsInVpZCI6ImJhaHVybzAyMDgiLCJleHAiOjE3NjQ3ODAxMTMsImlhdCI6MTc1OTU5NjExMywiaXNzIjoiaHR0cHM6Ly91cnMuZWFydGhkYXRhLm5hc2EuZ292IiwiaWRlbnRpdHlfcHJvdmlkZXIiOiJlZGxfb3BzIiwiYWNyIjoiZWRsIiwiYXNzdXJhbmNlX2xldmVsIjozfQ.ZYbFpAWsJz_lDABB4QZSJfek8QGaaeCOaQeARN9P1doldHRy1PnAd-tDxW5ZSXJIj7A13MOPTgenwbUzXSybv0SwrmPpsFcpLZ_LppsXwyrgRA17WIXFV9YxATbp7UbE71U9Msf74V7hvOuKK3LBzv_eXtGZRXL-7qwCI0dEpY4oNQWooFIg9flaQ0ZB2rivMUAUWv0L9arTW2li-L5x5epzVPVWjYCUb8NF3qTAvyu8IvN4guYBqgDRCp9dYPPudQIFxzPie4uNP69N2p3ckZ7KvIgF1JKJGSkX6zfs16EGND73v_fzpKYxPwixsDmRh34hHTJCygJkpt36PxFmlg',
   OPENWEATHER_API_KEY: 'ac473b724d43790b865cc082e48c2704',
+  OPENAQ_API_KEY: 'ea86430f4195fecc7a683cf18aa5dbd7266d0b8f22c7db660b22fd27ecd3230a',
+  OPENAQ_BASE_URL: 'https://api.openaq.org/v3',
   SUPABASE_URL: 'https://qgljuuiqqawsybsivvjn.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFnbGp1dWlxcWF3c3lic2l2dmpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc0NDQyOTgsImV4cCI6MjA3MzAyMDI5OH0.rpXnAP4pznC0W3X0SLfp1LFZgRYF3C2NAU3-1ZLeHZ8'
 };
@@ -215,11 +217,12 @@ async function testOpenAQ() {
   console.log(`${colors.bright}${colors.blue}[3/5] Probando OpenAQ API...${colors.reset}\n`);
   
   try {
-    const url = `https://api.openaq.org/v3/locations?limit=5&coordinates=${TEST_COORDS.lat},${TEST_COORDS.lon}&radius=25000`;
+    const url = `${CONFIG.OPENAQ_BASE_URL}/locations?limit=5&coordinates=${TEST_COORDS.lat},${TEST_COORDS.lon}&radius=25000`;
     
     const response = await makeRequest(url, {
       headers: {
-        'Accept': 'application/json'
+        'Accept': 'application/json',
+        'X-API-Key': CONFIG.OPENAQ_API_KEY
       }
     });
 
