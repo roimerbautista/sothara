@@ -172,9 +172,6 @@ npm run test
 
 ## 👨‍💻 Autor
 
-Proyecto desarrollado por **Juan Roimer Bautista Huingo**
-📧 Contacto: *\[tu-email]*
-
+Proyecto desarrollado por **SOTHARA**
 ---
 
-👉 ¿Quieres que te deje también un **ejemplo de llamada a la API TEMPO (NASA)** en `src/api/tempo.ts` para que tu README incluya una guía de uso rápida?
