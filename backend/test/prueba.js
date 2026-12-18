@@ -23,16 +23,18 @@ const colors = {
   magenta: '\x1b[35m'
 };
 
-// Configuración
+// Configuración: se lee de backend/.env (ver backend/.env.example)
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+
 const CONFIG = {
-  NASA_EARTHDATA_USERNAME: 'bahuro0208',
-  NASA_EARTHDATA_PASSWORD: '02080175481989jrbh$SOTHARA',
-  TEMPO_API_KEY: 'eyJ0eXAiOiJKV1QiLCJvcmlnaW4iOiJFYXJ0aGRhdGEgTG9naW4iLCJzaWciOiJlZGxqd3RwdWJrZXlfb3BzIiwiYWxnIjoiUlMyNTYifQ.eyJ0eXBlIjoiVXNlciIsInVpZCI6ImJhaHVybzAyMDgiLCJleHAiOjE3NjQ3ODAxMTMsImlhdCI6MTc1OTU5NjExMywiaXNzIjoiaHR0cHM6Ly91cnMuZWFydGhkYXRhLm5hc2EuZ292IiwiaWRlbnRpdHlfcHJvdmlkZXIiOiJlZGxfb3BzIiwiYWNyIjoiZWRsIiwiYXNzdXJhbmNlX2xldmVsIjozfQ.ZYbFpAWsJz_lDABB4QZSJfek8QGaaeCOaQeARN9P1doldHRy1PnAd-tDxW5ZSXJIj7A13MOPTgenwbUzXSybv0SwrmPpsFcpLZ_LppsXwyrgRA17WIXFV9YxATbp7UbE71U9Msf74V7hvOuKK3LBzv_eXtGZRXL-7qwCI0dEpY4oNQWooFIg9flaQ0ZB2rivMUAUWv0L9arTW2li-L5x5epzVPVWjYCUb8NF3qTAvyu8IvN4guYBqgDRCp9dYPPudQIFxzPie4uNP69N2p3ckZ7KvIgF1JKJGSkX6zfs16EGND73v_fzpKYxPwixsDmRh34hHTJCygJkpt36PxFmlg',
-  OPENWEATHER_API_KEY: 'ac473b724d43790b865cc082e48c2704',
-  OPENAQ_API_KEY: 'ea86430f4195fecc7a683cf18aa5dbd7266d0b8f22c7db660b22fd27ecd3230a',
-  OPENAQ_BASE_URL: 'https://api.openaq.org/v3',
-  SUPABASE_URL: 'https://qgljuuiqqawsybsivvjn.supabase.co',
-  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFnbGp1dWlxcWF3c3lic2l2dmpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc0NDQyOTgsImV4cCI6MjA3MzAyMDI5OH0.rpXnAP4pznC0W3X0SLfp1LFZgRYF3C2NAU3-1ZLeHZ8'
+  NASA_EARTHDATA_USERNAME: process.env.NASA_EARTHDATA_USERNAME,
+  NASA_EARTHDATA_PASSWORD: process.env.NASA_EARTHDATA_PASSWORD,
+  TEMPO_API_KEY: process.env.TEMPO_API_KEY,
+  OPENWEATHER_API_KEY: process.env.OPENWEATHER_API_KEY,
+  OPENAQ_API_KEY: process.env.OPENAQ_API_KEY,
+  OPENAQ_BASE_URL: process.env.OPENAQ_BASE_URL || 'https://api.openaq.org/v3',
+  SUPABASE_URL: process.env.SUPABASE_URL,
+  SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY
 };
 
 // Coordenadas de prueba (Nueva York)
@@ -189,7 +191,7 @@ async function testEarthdataAuth() {
         'NASA Earthdata Auth',
         false,
         'Token expirado o inválido',
-        'Genera un nuevo token en: https://urs.earthdata.nasa.gov/users/bahuro0208/user_tokens'
+        'Genera un nuevo token en: https://urs.earthdata.nasa.gov/users/TU_USUARIO/user_tokens'
       );
       return false;
     } else {
@@ -435,7 +437,7 @@ async function main() {
   if (!results[1]) {
     console.log(`${colors.bright}${colors.red}⚠ ACCIÓN REQUERIDA:${colors.reset}`);
     console.log(`Tu token Bearer está expirado. Genera uno nuevo:`);
-    console.log(`1. Ve a: ${colors.cyan}https://urs.earthdata.nasa.gov/users/bahuro0208/user_tokens${colors.reset}`);
+    console.log(`1. Ve a: ${colors.cyan}https://urs.earthdata.nasa.gov/users/TU_USUARIO/user_tokens${colors.reset}`);
     console.log(`2. Haz clic en "GENERATE TOKEN"`);
     console.log(`3. Copia el nuevo token`);
     console.log(`4. Actualiza CONFIG.TEMPO_API_KEY en este script\n`);
